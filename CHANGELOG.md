@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
-## [Unreleased]
+## [0.2.1] - 2026-12-01
 
 ### Changed
 
@@ -12,6 +12,11 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
   the code. `WEIGHTS_LICENSE.md` and `WEIGHTS_PERMISSIONS.md` are removed; weights releases ship `LICENSE` and `NOTICE`
   (`build/make_weights_release.sh`). Custom voices from VoxRT Studio come with their own terms
   (https://app.voxrt.com/terms#custom-voices).
+- Model card: the codec training-data table lists the crowdsourced Latin American Spanish set again (it is in the
+  training manifest of the released codec; the codec total is 5 612 hours), and the licence wording follows the Apache-2.0
+  release. The `weights-v1` release and its Hugging Face mirror were repackaged with `LICENSE` and `NOTICE` in place of
+  `WEIGHTS_LICENSE.md`; the weight files are unchanged.
+- No code changes; this release refreshes the package descriptions (PyPI, Maven, SwiftPM) with the new licence.
 
 ## [0.2.0] - 2026-11-10
 
@@ -118,6 +123,7 @@ codec with a Vocos-style decoder, ~41M parameters, 24 kHz, streaming).
 - Browser (WASM) and Node channels are deferred to a later release; the runtime keeps compiling for `wasm32-unknown-unknown`.
 - An int8 (W8A8) weight variant for weaker devices is planned as a separate weights file.
 
+[0.2.1]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.2.1
 [0.2.0]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.2.0
 [0.1.1]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.1.1
 [0.1.0]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.1.0
