@@ -8,7 +8,7 @@
   the Python module, the Kotlin and the Swift wrappers all read the `linnet-tts` crate version, so this is the only
   place to change. Prints each file it changed and checks that the lock files still match.
 - `make_weights_release.sh` — assembles a weights release directory `linnet-en-35m-weights-v<N>/` from the fp32 and
-  fp16 safetensors files, the tokenizer and a directory of voice `.npy` files, adds `WEIGHTS_LICENSE.md` and the
+  fp16 safetensors files, the tokenizer and a directory of voice `.npy` files, adds `LICENSE`, `NOTICE` and the
   model card, validates the safetensors headers (container format `linnet-tts/1`, dtype policy, identical tensor
   sets and metadata) and the voices (float32 `[T, 48]`), and writes `SHA256SUMS` and `MANIFEST.json`. With
   `--verify-runtime` it also builds the `synth` example and records the MD5 of a fixed utterance (text, seed, temp,

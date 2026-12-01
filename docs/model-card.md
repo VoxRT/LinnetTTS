@@ -7,7 +7,7 @@ latent per 80 ms step (two 24-dimensional codec frames at 25 Hz) with a single f
 codec decoder that turns latents into 24 kHz audio. The model speaks English in a voice given as a voice-prompt latent,
 streams audio from the first step, and runs in real time on a single phone- or desktop-class CPU core. It ships with two built-in voices; the encoder that produces
 latents from recordings is not part of this release: a voice of your own is made in [VoxRT Studio](https://app.voxrt.com/signup?product=linnet)
-("Custom voices" below), and other arrangements need a separate license (see `WEIGHTS_LICENSE.md`).
+("Custom voices" below); for brand voices and other arrangements, [talk to us](https://voxrt.com/try).
 
 | | |
 |---|---|
@@ -19,6 +19,7 @@ latents from recordings is not part of this release: a voice of your own is made
 | Sampling | 1 flow step per frame; `temp` scales the Gaussian draw (default 0.3); classifier-free guidance `cfg` on the trunk output (default 2.0); EOS head |
 | Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime, fp32 reference |
 | Languages | English only |
+| License | Apache-2.0: weights, tokenizer and built-in voices, like the code |
 
 ## Architecture
 
@@ -72,7 +73,7 @@ About 10 % of the LM utterances also carried an alternative written form of the 
 Notes on specific licenses:
 
 - *CC BY-SA 4.0* (Latin American Spanish, 0.6 % of the codec data): whether trained weights are an "adaptation" under ShareAlike is legally unsettled.
-  The set is credited here; the weights are published under the Linnet weights license.
+  The set is credited here with its license; the weights are published under Apache-2.0.
 - *YouTube-derived corpora* (Emilia-YODAS, YO-CPT-ru): the CC BY licenses were declared by the video authors and collected by the corpus authors,
   who honour removal requests.
 
@@ -82,8 +83,6 @@ Please cite the Emilia papers (arXiv 2407.05361, 2501.15907) when citing the dat
 
 ## Evaluation
 
-- Intelligibility: on held-out voices the generated speech is transcribed by an independent ASR model with word error rates of 15–30 % on short
-  sentences, dominated by ASR tokenisation differences (contractions, "ad"/"add", "route"); canonical test sentences are reproduced verbatim.
 - Listening: in blind comparisons against the codec's own reconstruction of real speech, listeners rank the model's output slightly rougher than
   the reconstruction in roughly half of the pairs; against real speech, the codec reconstruction itself is distinguishable. Overall quality was judged
   acceptable for release; the remaining roughness is a known limitation (below).
@@ -126,8 +125,8 @@ loop) with the smallest resident memory of the streaming models. Method and full
 
 ## Built-in voices
 
-Both built-in voices are synthetic: they were designed from a text description with Qwen3-TTS-12Hz-1.7B-VoiceDesign (Apache-2.0,
-no restrictions on outputs), so they are not clones of any real person. A 6 s utterance of each designed voice was resampled to 24 kHz,
+Both built-in voices are synthetic: they were designed from a text description with Qwen3-TTS-12Hz-1.7B-VoiceDesign (Apache-2.0),
+not cloned from a recording of a particular speaker. A 6 s utterance of each designed voice was resampled to 24 kHz,
 peak-normalised to −3 dBFS and encoded into the voice latent that ships here; no denoising was applied.
 
 | voice | file | description used for the design |
@@ -135,10 +134,8 @@ peak-normalised to −3 dBFS and encoded into the voice latent that ships here; 
 | `linnet-en-f1` | `voices/linnet-en-f1.npy` (76 × 48) | a bright, confident female voice in her late twenties, American accent, natural energy, news-presenter clarity |
 | `linnet-en-m1` | `voices/linnet-en-m1.npy` (76 × 48) | a deep, intense male voice with an American accent, documentary narrator, calm and authoritative |
 
-The voices may be used as product voices under `WEIGHTS_LICENSE.md`. Because they are synthetic, no voice-performer credit applies.
-A product may keep a prepared voice state of them (the voice prefix run through the weights, kept in memory by the runtime,
-which offers no export; a product may add one) on its own storage under the written permission in `WEIGHTS_PERMISSIONS.md`
-in the repository (https://github.com/VoxRT/LinnetTTS/blob/main/WEIGHTS_PERMISSIONS.md).
+The voices are licensed under Apache-2.0 with the rest of the release and may be used as product voices. Because they are
+synthetic, no voice-performer credit applies.
 
 ## Custom voices
 
@@ -148,8 +145,8 @@ turns a recording into the voice-prompt latent is not published and runs on our 
 the voice (5–8 seconds of clean speech works best), or describe a voice by accent, age and tone. The voice is usually ready within a
 couple of minutes and reads ten test phrases before you pay (a one-time price per voice, shown in Studio; no per-character, per-user or per-device fees).
 You receive a voice file in the same `[T, 48]` format as the built-in voices, loaded with `load_voice` / `loadVoice` in every binding,
-plus the recording segment it was made from; the voice may ship in your products, commercial ones included, with the written
-authorisation the weights license requires. Clone only your own voice or one you have the speaker's written consent to clone; described
+plus the recording segment it was made from; the voice may ship in your products, commercial ones included, under the
+[custom voice terms](https://app.voxrt.com/terms#custom-voices). Clone only your own voice or one you have the speaker's written consent to clone; described
 voices must not imitate a real, identifiable person. Brand voices, other languages and wider licensing: [talk to us](https://voxrt.com/try).
 More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
 
@@ -160,16 +157,12 @@ More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
   (for example "1359" or "$19.99" are often misread). Normalise text to words before synthesis.
 - Voice latents: the model is conditioned on a latent of about 5–6 s of clean speech from one speaker, peak-normalised to −3 dBFS (the
   built-in voices: 6 s); short or
-  spontaneous prompts drift in timbre, and room acoustics or noise degrade the voice. This describes the model's behaviour, not a permission:
-  the standard license allows only the built-in voices and voices VoxRT has expressly authorised in writing.
+  spontaneous prompts drift in timbre, and room acoustics or noise degrade the voice.
 - Audio quality: a slight roughness is audible on headphones in some utterances; not audible on laptop speakers.
-- Under the standard license the model may be used with the built-in voices and with voices VoxRT has expressly authorised in writing.
-  Cloning any voice (including your own, with consent), designing new voices, fine-tuning the weights or saving modified, quantised or
-  converted copies of them, training models with the weights or their output, and offering general-purpose text-to-speech to others in any
-  form, free or paid, including an API, SDK, downloadable tool or hosted service, require a separate written license (help@voxrt.com); a custom voice
-  ordered in VoxRT Studio comes with that authorisation. It may not be used to impersonate a real person
-  deceptively or to present its output as a genuine recording. See `WEIGHTS_LICENSE.md`.
-- Not designed or certified as the sole means of conveying safety-critical or emergency information; see `WEIGHTS_LICENSE.md`, Section 10.
+- Responsible use (a request, not a license condition): please do not use the model to impersonate a real person or to present its
+  output as a genuine recording, and use a voice made from someone's recording only with their consent.
+- Not designed or certified as the sole means of conveying safety-critical or emergency information. The release is provided as is,
+  without warranties (Apache-2.0, Sections 7 and 8).
 
 ## Versioning
 

@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
+## [Unreleased]
+
+### Changed
+
+- License: the weights, tokenizer and built-in voices of the `linnet-en-35m` release are licensed under Apache-2.0, like
+  the code. `WEIGHTS_LICENSE.md` and `WEIGHTS_PERMISSIONS.md` are removed; weights releases ship `LICENSE` and `NOTICE`
+  (`build/make_weights_release.sh`). Custom voices from VoxRT Studio come with their own terms
+  (https://app.voxrt.com/terms#custom-voices).
+
 ## [0.2.0] - 2026-11-10
 
 ### Added

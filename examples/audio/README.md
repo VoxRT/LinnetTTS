@@ -17,5 +17,4 @@ cd runtime && cargo run --release --example synth -- ../local/linnet-en-35m.fp16
 
 The note on raw digits, dates and similar text is in the root README ("Examples").
 
-The files are model Outputs in the sense of `WEIGHTS_LICENSE.md`; see `tests/goldens/NOTICE.md` for how generated audio in
-this repository may be used.
+Like the rest of the repository, the files are licensed under Apache-2.0.

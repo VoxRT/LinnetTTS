@@ -5,8 +5,8 @@ latent, streams audio from the first 80 ms step, and runs in real time on a sing
 flow LM (1 NFE per frame) over a 25 Hz continuous-latent neural codec with a Vocos-style decoder, ~41M parameters end to end
 (31.5M LM + 9.9M decoder), fp16 weights. The release ships two built-in voices; voice prompts for new voices (cloning from a
 recording) are produced by VoxRT's encoder, which is not published: order a voice of your own in
-[VoxRT Studio](https://app.voxrt.com/signup?product=linnet) ("Custom voices" below), or write to us for a separate license
-(`WEIGHTS_LICENSE.md`).
+[VoxRT Studio](https://app.voxrt.com/signup?product=linnet) ("Custom voices" below), or [talk to us](https://voxrt.com/try)
+about brand voices and other arrangements. Open source under Apache-2.0, weights included ("License" below).
 
 **Try it:** [live demo that runs in your browser tab](https://voxrt.com/text-to-speech#live-demo) · [demo Space on Hugging Face](https://huggingface.co/spaces/VoxRT/linnet-tts) · [audio samples, and the same sentence from Piper, Kokoro and pocket-tts](https://huggingface.co/VoxRT/linnet-en-35m) · [make a voice of your own in VoxRT Studio](https://app.voxrt.com/signup?product=linnet)
 
@@ -32,25 +32,20 @@ recording) are produced by VoxRT's encoder, which is not published: order a voic
 
 ## License
 
-Code is licensed under Apache-2.0 (see `LICENSE`). The model weights, tokenizer and voice files are distributed separately
-under the Linnet Weights License (see `WEIGHTS_LICENSE.md`), which is not an open-source license. In short:
+LinnetTTS is open source under the Apache License 2.0 (`LICENSE`): the code, and the weights, tokenizer and two built-in
+voices of the `linnet-en-35m` release (`weights-v1`). You may use, modify, fine-tune, convert and redistribute them, in
+commercial and closed-source products included, with no license fees payable to VoxRT. When you redistribute them, Apache-2.0
+requires you to include the license, mark the files you changed, keep the copyright, patent, trademark and attribution
+notices, and pass on the attributions in `NOTICE` (Section 4 of the license; its text governs). No credit in your product's interface is required.
+Future weights releases state their own license.
 
-- **Free, including commercially:** using the unmodified weights with the built-in voices inside your own products, on
-  devices and on servers, including paid and closed-source products; speech as part of your product, such as read-aloud,
-  assistants and notifications; shipping the unmodified weights with your product; selling audio you generate, subject to
-  the restrictions on outputs (no use as a voice or cloning prompt for another system, no model training, and your client
-  contracts must say so).
-- **Requires a separate written license from VoxRT** (help@voxrt.com): creating or cloning voices (including your own) other
-  than by ordering them in VoxRT Studio ("Custom voices" below);
-  fine-tuning the weights or saving modified, quantised or converted copies of them (converting or quantising in memory at
-  load time is allowed); training any model with the weights or their output; offering general-purpose text-to-speech to
-  others in any form, free or paid, including an API, SDK, downloadable tool or hosted service; and distributing the weights
-  other than as part of your product.
+The voice encoder that turns a recording into a voice is not part of the release. Custom voices made in VoxRT Studio come
+with their own terms, the [custom voice terms](https://app.voxrt.com/terms#custom-voices): you may ship them in your own
+products, commercial ones included; reselling a voice file on its own or letting others generate speech in it needs a
+separate agreement.
 
-Conditions apply, including attribution and shipping a copy of the license with your product's third-party notices.
-
-The license text governs; this summary does not. The test fixtures in `tests/goldens/` include copies of the two built-in
-voices; `tests/goldens/NOTICE.md` states their license and the permission to redistribute them with the repository.
+A request, not a license condition: please do not use the model to impersonate a real person or to pass its output off
+as a genuine recording.
 
 The model is called `linnet-en-35m`; the number is a label from the original parameter budget, not an exact count (41.4 M in total:
 flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the 6001×512 text table). The fp16 weights file is 83 MB.
@@ -177,7 +172,7 @@ side. The runtime stays on-device: the voice file you get back is loaded like th
   recording or regenerate; you pay only when you are happy with it.
 - **What you get.** A voice file (`your_voice.npy`, the same `[T, 48]` format as the built-in voices) that every binding loads in
   place of a built-in voice (`load_voice` / `loadVoice`), plus the recording segment it was made from. The voice may ship in your
-  products, commercial ones included; it comes with the written authorisation that `WEIGHTS_LICENSE.md` requires for a custom voice.
+  products, commercial ones included, under the [custom voice terms](https://app.voxrt.com/terms#custom-voices).
 - **Price.** A one-time price per voice, shown in Studio before you order; no per-character, per-user or per-device fees. Brand
   voices, other languages and wider licensing are scoped per project: [talk to us](https://voxrt.com/try).
 - **Consent.** Clone only your own voice or a voice you have the speaker's written consent to clone, confirmed when you upload.
@@ -248,12 +243,10 @@ to you, a like on that page helps others find it):
 | `voices/<name>.npy` | built-in voices: float32 `[T, 48]` voice-prompt latents (attached to the release as `linnet-en-f1.npy`, `linnet-en-m1.npy`; put them under `local/voices/`) |
 | `SHA256SUMS` | checksums of the files above; verify with `sha256sum -c SHA256SUMS` (macOS: `shasum -a 256 -c`) before use |
 | `MANIFEST.json` | contents, sizes and hashes of the files, the metadata of the weight headers, and the x86-64 reference synthesis (text, parameters, MD5) |
-| `WEIGHTS_LICENSE.md`, `model-card.md` | license and model card of the weights |
+| `LICENSE`, `NOTICE`, `model-card.md` | license, attribution notice and model card of the weights |
 
 The runtime needs three files: the fp16 weights, `tokenizer.model` and one voice `.npy`. Check `SHA256SUMS` after
-downloading. The weights are licensed under the Linnet Weights License (`WEIGHTS_LICENSE.md`), not under Apache-2.0.
-Products that ship or use them show the notices in Section 8 of that license. Written permissions given under its
-Section 15.2 (at present: storing a prepared voice state inside a product) are collected in `WEIGHTS_PERMISSIONS.md`.
+downloading. The weights are licensed under Apache-2.0, like the code ("License" above).
 The weight container is documented in `docs/weights-format.md`.
 
 ## Versioning
