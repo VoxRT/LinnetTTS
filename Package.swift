@@ -13,7 +13,7 @@ import Foundation
 import PackageDescription
 
 let version = "0.2.1"
-let checksum = "e0bd9931b354b702472abb6b26f5f7e776ad04e902e4b6a0420ffb0a70ccbf35"
+let checksum = "20a6238a64d98c67aed741178afd5c0135043a0f43ab19e1b636d0bb1a2e96c0"
 
 let binary: Target = ProcessInfo.processInfo.environment["LINNET_LOCAL_XCFRAMEWORK"] != nil
     ? .binaryTarget(name: "CLinnetTTS", path: "bindings/ios/LinnetTTS/LinnetTTS.xcframework")
