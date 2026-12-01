@@ -42,7 +42,7 @@ All training data comes from public corpora whose licenses permit commercial use
 validation only. Each corpus was resampled to 24 kHz, filtered for bandwidth and noise, and cut into utterances; the recordings themselves are not
 redistributed with this model. The copyright of the recordings remains with their original creators.
 
-**Codec** (encoder + decoder, trained first and then frozen; the decoder is part of this release): 5 576 hours in 8 languages.
+**Codec** (encoder + decoder, trained first and then frozen; the decoder is part of this release): 5 612 hours in 8 languages.
 
 | corpus | language | hours | license | source |
 |---|---|---|---|---|
@@ -54,6 +54,7 @@ redistributed with this model. The copyright of the recordings remains with thei
 | YO-CPT-ru | ru | 163 | CC BY 4.0 (annotations); audio CC BY 3.0 (YouTube, via YODAS2) | [NCSpeech/YO-CPT-ru](https://huggingface.co/datasets/NCSpeech/YO-CPT-ru) |
 | AISHELL-3 | zh | 82 | Apache-2.0 | [OpenSLR 93](https://www.openslr.org/93/) |
 | Thorsten-Voice TV-44kHz-Full | de | 39 | CC0 1.0 | [Thorsten-Voice/TV-44kHz-Full](https://huggingface.co/datasets/Thorsten-Voice/TV-44kHz-Full) |
+| Crowdsourced Latin American Spanish | es | 36 | CC BY-SA 4.0 | [OpenSLR 61, 71–75](https://www.openslr.org/61/) |
 | Vibravox (speech_clean, headset) | fr | 31 | CC BY 4.0 | [Cnam-LMSSC/vibravox](https://huggingface.co/datasets/Cnam-LMSSC/vibravox) |
 | SIWIS French Speech Synthesis Database | fr | 11 | CC BY 4.0 | [Edinburgh DataShare](https://datashare.ed.ac.uk/handle/10283/2353) |
 | Other public speech data | ru | 17 | commercial use permitted | — |
@@ -71,6 +72,8 @@ About 10 % of the LM utterances also carried an alternative written form of the 
 
 Notes on specific licenses:
 
+- *CC BY-SA 4.0* (Latin American Spanish, 0.6 % of the codec data): whether trained weights are an "adaptation" under ShareAlike is legally unsettled.
+  The set is credited here with its license; the weights are published under Apache-2.0.
 - *YouTube-derived corpora* (Emilia-YODAS, YO-CPT-ru): the CC BY licenses were declared by the video authors and collected by the corpus authors,
   who honour removal requests.
 
