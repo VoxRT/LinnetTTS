@@ -34,9 +34,9 @@ about brand voices and other arrangements. Open source under Apache-2.0, weights
 
 LinnetTTS is open source under the Apache License 2.0 (`LICENSE`): the code, and the weights, tokenizer and two built-in
 voices of the `linnet-en-35m` release (`weights-v1`). You may use, modify, fine-tune, convert and redistribute them, in
-commercial and closed-source products included, with no fees. When you redistribute them, Apache-2.0 asks you to include
-the license, mark the files you changed, keep the copyright, patent, trademark and attribution notices, and pass on the
-attributions in `NOTICE` (Section 4 of the license; its text governs). No credit in your product's interface is required.
+commercial and closed-source products included, with no license fees payable to VoxRT. When you redistribute them, Apache-2.0
+requires you to include the license, mark the files you changed, keep the copyright, patent, trademark and attribution
+notices, and pass on the attributions in `NOTICE` (Section 4 of the license; its text governs). No credit in your product's interface is required.
 Future weights releases state their own license.
 
 The voice encoder that turns a recording into a voice is not part of the release. Custom voices made in VoxRT Studio come

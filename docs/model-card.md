@@ -122,8 +122,8 @@ loop) with the smallest resident memory of the streaming models. Method and full
 
 ## Built-in voices
 
-Both built-in voices are synthetic: they were designed from a text description with Qwen3-TTS-12Hz-1.7B-VoiceDesign (Apache-2.0,
-no restrictions on outputs), so they are not clones of any real person. A 6 s utterance of each designed voice was resampled to 24 kHz,
+Both built-in voices are synthetic: they were designed from a text description with Qwen3-TTS-12Hz-1.7B-VoiceDesign (Apache-2.0),
+not cloned from a recording of a particular speaker. A 6 s utterance of each designed voice was resampled to 24 kHz,
 peak-normalised to −3 dBFS and encoded into the voice latent that ships here; no denoising was applied.
 
 | voice | file | description used for the design |
@@ -156,8 +156,8 @@ More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
   built-in voices: 6 s); short or
   spontaneous prompts drift in timbre, and room acoustics or noise degrade the voice.
 - Audio quality: a slight roughness is audible on headphones in some utterances; not audible on laptop speakers.
-- Please do not use the model to impersonate a real person or to present its output as a genuine recording, and use a voice made from
-  someone's recording only with their consent.
+- Responsible use (a request, not a license condition): please do not use the model to impersonate a real person or to present its
+  output as a genuine recording, and use a voice made from someone's recording only with their consent.
 - Not designed or certified as the sole means of conveying safety-critical or emergency information. The release is provided as is,
   without warranties (Apache-2.0, Sections 7 and 8).
 
