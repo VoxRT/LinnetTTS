@@ -13,7 +13,7 @@
 #   linnet-en-35m.fp16.safetensors   runtime weights
 #   tokenizer.model
 #   voices/<name>.npy                one file per voice found in --voices (sorted by name)
-#   WEIGHTS_LICENSE.md, model-card.md
+#   LICENSE, NOTICE, model-card.md
 #   SHA256SUMS                       `sha256sum -c SHA256SUMS` format, relative paths
 #   MANIFEST.json                    version, container format, file sizes and hashes, header metadata, voices
 # and checks every file first: safetensors headers (format linnet-tts/1, dtype policy: all F32 in the fp32 file,
@@ -77,7 +77,8 @@ cp "$FP32" "$DEST/$NAME.safetensors"
 cp "$FP16" "$DEST/$NAME.fp16.safetensors"
 cp "$TOKENIZER" "$DEST/tokenizer.model"
 for v in "${voice_files[@]}"; do cp "$v" "$DEST/voices/$(basename "$v")"; done
-cp "$ROOT/WEIGHTS_LICENSE.md" "$DEST/WEIGHTS_LICENSE.md"
+cp "$ROOT/LICENSE" "$DEST/LICENSE"
+cp "$ROOT/NOTICE" "$DEST/NOTICE"
 cp "$ROOT/docs/model-card.md" "$DEST/model-card.md"
 chmod 644 "$DEST"/*.safetensors "$DEST/tokenizer.model" "$DEST"/voices/*.npy
 
@@ -191,7 +192,7 @@ for fn in sorted(os.listdir(os.path.join(dest, "voices"))):
     voices.append({"file": rel, "frames": shape[0], "dim": shape[1]})
     print(f"{rel}: float32 [{shape[0]}, {shape[1]}]")
 
-for rel in [fp16, fp32, "tokenizer.model"] + [v["file"] for v in voices] + ["WEIGHTS_LICENSE.md", "model-card.md"]:
+for rel in [fp16, fp32, "tokenizer.model"] + [v["file"] for v in voices] + ["LICENSE", "NOTICE", "model-card.md"]:
     record(rel)
 
 with open(os.path.join(dest, "SHA256SUMS"), "w") as f:

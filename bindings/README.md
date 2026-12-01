@@ -14,7 +14,7 @@ concatenate bit-for-bit to the offline result.
 | Browser | — | WASM (SIMD128) + npm package | not planned for this release |
 
 Model weights (`linnet-en-35m.fp16.safetensors`, `tokenizer.model`) and voice files are not part of any
-channel; see `WEIGHTS_LICENSE.md`.
+channel; download them from the weights release (root `README.md`, "Weights").
 
 ## Threads
 
@@ -40,7 +40,7 @@ prime pass over the voice (66 ms on one Core i9 core, 39 ms on an Apple M5 core,
 a Snapdragon 662 right after the model load, four threads) and keeps about 2 MB per voice in memory; it is tied to the
 model instance that computed it (another model uses the voice unprepared, and preparing the voice for another model
 replaces the state). The runtime never writes the state to disk and has no export call; a product that adds one may
-store its own copy under the written permission in `WEIGHTS_PERMISSIONS.md`. On one i9 core a 44-character sentence then primes in 14 ms instead of 67 ms (99 characters:
+store its own copy. On one i9 core a 44-character sentence then primes in 14 ms instead of 67 ms (99 characters:
 21 instead of 79; 321 characters: 77 instead of 139), and the first chunk follows about 8 ms later.
 
 On Android the runtime also pins its threads to the big cluster: the pool workers for good, and the thread that calls

@@ -148,7 +148,7 @@ adb shell run-as com.voxrt.linnet.sample sh -c 'mkdir -p files && cp /data/local
 ```
 
 (`run-as` works for the debug build and needs the device unlocked and the app launched once after installation; before that
-`run-as` reports `couldn't stat /data/user/0/<package>`. Model files are distributed separately, see `WEIGHTS_LICENSE.md`.)
+`run-as` reports `couldn't stat /data/user/0/<package>`. Model files are distributed separately, see the root `README.md`, "Weights".)
 
 Sample app on a Snapdragon 662 (Redmi 9T), 7.0 s sentence, `threads` auto (4 big cores), playback on, warm (the first utterance of a
 process is slower: 17-19 ms per step with a 55-70 ms worst step and 300-430 ms to the first chunk): 15.9-18.4 ms per step (RTF 20-23 %,

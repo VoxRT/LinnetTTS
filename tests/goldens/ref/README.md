@@ -6,5 +6,4 @@ All `.bin` files are float32 little-endian; shapes and sha256 are in `manifest.j
 Check protocol (`tests/test_ref_goldens.py`): tokens equal; with the recorded per-step noise, generated latents and audio must match
 bit for bit on the same machine and PyTorch build (4 threads); on other CPUs only matmul summation-order noise (~1e-6) is acceptable.
 
-License: see `tests/goldens/NOTICE.md`; `voice_*_latent.bin` are copies of the built-in Voice Files (Linnet Weights License) with
-express permission to redistribute them as part of this repository for testing.
+License: Apache-2.0, like the rest of the repository (see `tests/goldens/NOTICE.md`); `voice_*_latent.bin` are copies of the built-in voices.
