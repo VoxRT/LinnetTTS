@@ -41,10 +41,16 @@ def main() -> None:
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--voice", required=True)
     ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "tests" / "goldens"))
+    ap.add_argument("--cfg", type=float, default=None, help="guidance weight; default: the weights' default_cfg")
+    ap.add_argument("--eos-threshold", type=float, default=None, help="default: the weights' default_eos_threshold")
     args = ap.parse_args()
 
     torch.set_num_threads(4)
     lin = Linnet.from_files(args.weights, args.tokenizer)
+    global CFG, EOS
+    CFG = lin.default_cfg if args.cfg is None else args.cfg
+    EOS = lin.default_eos_threshold if args.eos_threshold is None else args.eos_threshold
+    print(f"cfg {CFG}, eos_threshold {EOS} ({'from the weights' if args.cfg is None else 'given'})")
     voice = Linnet.load_voice(args.voice)
     out_root = Path(args.out)
     # Recorded relative to the unpacked weights release (`local/` at the repository root),
