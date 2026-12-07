@@ -466,11 +466,9 @@ fn default_params_follow_the_weights() {
     let model = Linnet::load(w, t).unwrap();
     let voice = VoiceLatents::load(v).unwrap();
     let d = model.default_params();
+    // Whatever the weights declare (2.0 / -1.0 when they declare nothing: config.rs unit tests),
+    // omitting the values gives the same audio as spelling them out.
     assert!(d.cfg.is_finite() && d.cfg > 0.0 && d.eos_threshold.is_finite(), "{d:?}");
-    if std::env::var("LINNET_WEIGHTS").is_err() {
-        // The checked-in default is the v1 release, which carries no default_cfg / default_eos_threshold.
-        assert_eq!((d.cfg, d.eos_threshold), (2.0, -1.0));
-    }
     assert!(SynthParams::default().cfg.is_nan() && SynthParams::default().eos_threshold.is_nan());
     let text = "Defaults come from the weights.";
     let implicit = model
