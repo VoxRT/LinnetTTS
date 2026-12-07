@@ -39,7 +39,8 @@ int main(int argc, char **argv) {
   if ((rc = linnet_voice_prepare(model, voice)) != LINNET_OK) return fail("voice prepare", rc);
   double prepare_ms = now_ms() - tv;
 
-  linnet_params params = {0.3f, 2.0f, -1.0f, 300, 0};
+  linnet_params params;
+  linnet_default_params(model, &params); /* temp 0.3, max_frames 300, seed 0; cfg and eos_threshold from the weights */
   if (argc > 6) params.seed = strtoull(argv[6], NULL, 10);
   if ((rc = linnet_session_new(model, voice, &params, &session)) != LINNET_OK) return fail("session", rc);
 

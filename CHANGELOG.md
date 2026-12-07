@@ -22,7 +22,10 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
   values are kept; non-finite explicit values are rejected), Python `cfg=None` / `eos_threshold=None`, Kotlin and Swift
   `null` / `nil`, C `NAN` in `linnet_params` or a `NULL` pointer. For the v1 weights nothing changes; a model with
   guidance baked in declares `default_cfg` 1.0 and then runs one trunk pass per step unless the caller asks otherwise.
-  The examples and READMEs no longer spell `cfg=2.0` out.
+  The examples (Rust, C, Python, Kotlin, Swift) and READMEs no longer spell `cfg=2.0` out. Kotlin: `SynthParams.cfg` and
+  `eosThreshold` became nullable, which changes the JVM signature of the data class (source compatible; recompile
+  against 0.3.0). Swift and SwiftPM: the binary target of this version is required, the 0.2.x xcframework lacks
+  `linnet_default_params`.
 
 ## [0.2.1] - 2026-12-01
 

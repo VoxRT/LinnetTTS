@@ -35,7 +35,8 @@ int main(int argc, char **argv) {
   if ((rc = linnet_voice_load(argv[3], &voice)) != LINNET_OK) return fail("voice load", rc);
   double load_ms = now_ms() - t0;
 
-  linnet_params params = {0.3f, 2.0f, -1.0f, 300, 0};
+  linnet_params params;
+  linnet_default_params(model, &params); /* temp 0.3, max_frames 300, seed 0; cfg and eos_threshold from the weights */
   if (argc > 6) params.seed = strtoull(argv[6], NULL, 10);
 
   uint32_t rate = linnet_sample_rate(model);

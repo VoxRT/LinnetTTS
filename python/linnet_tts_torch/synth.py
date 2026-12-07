@@ -42,6 +42,10 @@ class Linnet:
         # 2.0 / -1.0 for weight files without the keys (the v1 release).
         self.default_cfg = float(default_cfg)
         self.default_eos_threshold = float(default_eos_threshold)
+        if not (math.isfinite(self.default_cfg) and self.default_cfg > 0):
+            raise ValueError(f"default_cfg {default_cfg!r} must be finite and > 0")
+        if not math.isfinite(self.default_eos_threshold):
+            raise ValueError(f"default_eos_threshold {default_eos_threshold!r} must be finite")
 
     # ------------------------------------------------------------------ weights
     @staticmethod

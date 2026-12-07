@@ -50,7 +50,8 @@ def main() -> None:
     global CFG, EOS
     CFG = lin.default_cfg if args.cfg is None else args.cfg
     EOS = lin.default_eos_threshold if args.eos_threshold is None else args.eos_threshold
-    print(f"cfg {CFG}, eos_threshold {EOS} ({'from the weights' if args.cfg is None else 'given'})")
+    print(f"cfg {CFG} ({'from the weights' if args.cfg is None else 'given'}), "
+          f"eos_threshold {EOS} ({'from the weights' if args.eos_threshold is None else 'given'})")
     voice = Linnet.load_voice(args.voice)
     out_root = Path(args.out)
     # Recorded relative to the unpacked weights release (`local/` at the repository root),

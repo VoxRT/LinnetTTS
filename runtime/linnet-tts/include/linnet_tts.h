@@ -34,7 +34,8 @@ typedef struct linnet_session linnet_session;
  * seed 0, and the cfg / eos_threshold the weight file declares (2.0 / -1.0 for
  * the v1 weights, 1.0 / -1.0 for weights with guidance baked in). In a struct
  * you fill yourself, NAN in cfg or eos_threshold also means "the model's
- * default"; linnet_default_params() gives the resolved values. */
+ * default"; linnet_default_params() gives the resolved values. Any other
+ * non-finite value (inf) is rejected when the session is created. */
 typedef struct linnet_params {
   float temp;          /* variance of the flow start noise; 0 = deterministic */
   float cfg;           /* classifier-free guidance weight; 1 = off (one trunk pass); NAN = model default */

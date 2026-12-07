@@ -94,7 +94,6 @@ impl PyModel {
         self.inner.samples_per_step()
     }
 
-    /// Width of one LM latent (and of a voice row).
     /// Guidance weight the weight file declares (`default_cfg`; 2.0 for the v1 weights, 1.0 when guidance is baked in).
     #[getter]
     fn default_cfg(&self) -> f32 {
@@ -107,6 +106,7 @@ impl PyModel {
         self.inner.config().default_eos_threshold
     }
 
+    /// Width of one LM latent (and of a voice row).
     #[getter]
     fn latent_dim(&self) -> usize {
         self.inner.latent_dim()
