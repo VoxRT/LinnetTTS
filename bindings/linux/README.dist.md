@@ -49,6 +49,7 @@ cc -O2 -Iinclude examples/synth.c lib/liblinnet_tts.a -lpthread -ldl -lm -o synt
 cc -O2 -Iinclude examples/stream.c -Llib -llinnet_tts -Wl,-rpath,'$ORIGIN/lib' -lm -o stream    # streaming example
 ```
 
-Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights").
+Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights"); weight files that declare
+their sampling defaults in the metadata need runtime 0.3.0 or later.
 The code in this archive is Apache-2.0 (see LICENSE), as are the weights, tokenizer and built-in voices of the
 `weights-v1` release; future weights releases state their own license.

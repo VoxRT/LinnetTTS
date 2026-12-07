@@ -5,7 +5,7 @@ from .lm import FlowLM, LMConfig
 from .synth import OUTPUT_DELAY, Linnet
 from .tokenizer import Tokenizer
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 __all__ = [
     "SAMPLE_RATE", "OUTPUT_DELAY", "DecoderConfig", "VocosDecoder", "FlowLM", "LMConfig",
     "Linnet", "Tokenizer",

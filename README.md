@@ -249,6 +249,11 @@ The runtime needs three files: the fp16 weights, `tokenizer.model` and one voice
 downloading. The weights are licensed under Apache-2.0, like the code ("License" above).
 The weight container is documented in `docs/weights-format.md`.
 
+**Runtime versions.** `weights-v1` carries no sampling defaults and works with every runtime version, 0.3.0 included (the
+runtime falls back to `cfg` 2.0 / `eos_threshold` -1.0, bit for bit as before). A weight file that declares `default_cfg` /
+`default_eos_threshold` in its metadata (`docs/weights-format.md`) needs LinnetTTS 0.3.0 or later: an older runtime does
+not read the keys and applies its constant `cfg` 2.0 on top of guidance that is already folded into the model.
+
 ## Versioning
 
 Code releases are tagged `vX.Y.Z` (one version for the crates, the wheel, the AAR and the Swift package; see
