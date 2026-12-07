@@ -16,8 +16,8 @@ latents from recordings is not part of this release: a voice of your own is made
 | Latent grid | 25 Hz codec frames (24-dim); LM step 12.5 Hz (48-dim) |
 | Context | voice prompt (the built-in voices: 6 s → 76 LM positions; training used ≈5 s prompts) + text tokens + generated steps, capped by `max_frames` (default 300 steps = 24 s) |
 | Text frontend | SentencePiece unigram, 6000 pieces, no phonemizer, no text normalisation inside the model |
-| Sampling | 1 flow step per frame; `temp` scales the Gaussian draw (default 0.3); classifier-free guidance `cfg` on the trunk output (default 2.0); EOS head |
-| Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime, fp32 reference |
+| Sampling | 1 flow step per frame; `temp` scales the Gaussian draw (default 0.3); classifier-free guidance `cfg` on the trunk output: v2 declares 1.0 (guidance is distilled into the model, one trunk pass per step), v1 ran with 2.0; EOS head |
+| Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime, fp32 reference; v2 declares `default_cfg` / `default_eos_threshold` in the metadata (runtime 0.3.0 or later) |
 | Languages | English only |
 | License | Apache-2.0: weights, tokenizer and built-in voices, like the code |
 
@@ -83,17 +83,23 @@ Please cite the Emilia papers (arXiv 2407.05361, 2501.15907) when citing the dat
 
 ## Evaluation
 
-- Listening: in blind comparisons against the codec's own reconstruction of real speech, listeners rank the model's output slightly rougher than
-  the reconstruction in roughly half of the pairs; against real speech, the codec reconstruction itself is distinguishable. Overall quality was judged
-  acceptable for release; the remaining roughness is a known limitation (below).
-- fp16 vs fp32 weights: no audible difference in blind listening; the two produce different but equally valid samples because the one-step flow
+- Listening (v2 vs v1): in blind pairwise listening on the same texts, voices and seeds, v2 was judged equal to or cleaner than v1 in most pairs
+  and rougher in a minority; the remaining roughness is a known limitation (below). v2 follows the texts more closely than v1 on the same test
+  sentences (we do not publish word error rates: they depend on the recogniser and the text normalisation more than on the model).
+- Listening (v1, October 2026): in blind comparisons against the codec's own reconstruction of real speech, listeners ranked the model's output slightly
+  rougher than the reconstruction in roughly half of the pairs; against real speech, the codec reconstruction itself is distinguishable.
+- fp16 vs fp32 weights: no audible difference in blind listening, for v1 and again for v2 (every blind pair of the v2 check was judged equal); the two produce different but equally valid samples because the one-step flow
   amplifies tiny numerical differences into a different trajectory.
-- Numerical parity: the PyTorch package reproduces the training-side implementation bit for bit on the reference vectors in `tests/goldens/ref`;
+- Numerical parity: the PyTorch package reproduces the training-side implementation bit for bit on the reference vectors in `tests/goldens/ref`
+  (recorded with the v1 LM; the decoder vectors apply to v2 as well);
   with the fp32 weights the Rust runtime matches the PyTorch package within 1e-4 on latents (measured ≤ 5e-5) and within 1e-2 on audio
   (SNR ≥ 70 dB on the goldens; the decoder amplifies latent-level differences). The fp16 export is not held to these tolerances: it
   drifts further, as described above.
 
 ## Performance (Rust runtime, fp16 weights)
+
+Measured with `weights-v1` (two trunk passes per step). `weights-v2` does one pass per step; on the desktop CPU below this changes the step
+time by less than 10 % (the step is bound by weight reads, not arithmetic), single-core phone numbers for v2 will be added when measured.
 
 One step produces 80 ms of audio (one LM step plus two decoder frames). Output is bit-identical for any thread count on a given
 platform; across CPU architectures and C libraries the samples differ below 2e-3 absolute (SNR above 60 dB). Real-time
@@ -154,7 +160,8 @@ More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
 
 - English only; other languages produce garbage.
 - Numbers, dates, currencies, phone numbers, version strings: the model reads written-out words reliably, raw digit formats only sometimes
-  (for example "1359" or "$19.99" are often misread). Normalise text to words before synthesis.
+  (for example "1359" or "$19.99" are often misread). Normalise text to words before synthesis. Long runs of digits (several numbers
+  in a row written as digits) can keep v2 from stopping until `max_frames`; set `max_frames` to the length you expect.
 - Voice latents: the model is conditioned on a latent of about 5–6 s of clean speech from one speaker, peak-normalised to −3 dBFS (the
   built-in voices: 6 s); short or
   spontaneous prompts drift in timbre, and room acoustics or noise degrade the voice.
@@ -166,4 +173,9 @@ More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
 
 ## Versioning
 
-`linnet-en-35m` v1: trained in October 2026. The weights file records the training step and whether EMA weights are stored in its metadata.
+`linnet-en-35m` v2 (`weights-v2`, December 2026): the flow LM is distilled from a 24-layer teacher of the same width, trained on the same data;
+classifier-free guidance is folded into the model (`default_cfg` 1.0 and `default_eos_threshold` -1.0 in the metadata, LM step 200 000, EMA),
+so the runtime does one trunk pass per step. The codec decoder, the tokenizer and the two built-in voices are the v1 files. Requires LinnetTTS 0.3.0 or later.
+
+`linnet-en-35m` v1 (`weights-v1`, October 2026): LM step 800 000, EMA; runs with `cfg` 2.0 (two trunk passes per step) on every runtime version.
+The weights file records the training step and whether EMA weights are stored in its metadata.

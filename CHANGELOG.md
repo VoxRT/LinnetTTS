@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
+## [Unreleased]
+
+### Weights
+
+- `linnet-en-35m` v2 is published as the GitHub release `weights-v2` (Hugging Face mirror updated in place; the v1 files stay at
+  the `weights-v1` revision). The flow LM is distilled from a larger teacher trained on the same data, with classifier-free guidance folded
+  into the model: the file declares `default_cfg` 1.0 and `default_eos_threshold` -1.0, so runtime 0.3.0 does one trunk pass per step
+  by default. The codec decoder, tokenizer and built-in voices are unchanged. Requires runtime 0.3.0 or later. The golden vectors
+  `tests/goldens/hello` and `tests/goldens/meeting` are regenerated from v2 (`tests/goldens/ref` is unchanged).
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

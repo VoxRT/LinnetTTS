@@ -57,7 +57,7 @@ python -m venv bench && . bench/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install linnet-tts==0.1.1 pocket-tts kokoro-onnx onnxruntime piper-tts soundfile
 mkdir models && cd models
-# Linnet weights (release weights-v1 of this repository)
+# Linnet weights (release weights-v1 of this repository; the benchmark was run on v1, see the dates above)
 curl -LO https://github.com/VoxRT/LinnetTTS/releases/download/weights-v1/linnet-en-35m-weights-v1.tar.gz
 mkdir linnet && tar xzf linnet-en-35m-weights-v1.tar.gz -C linnet --strip-components=1
 # Piper voices

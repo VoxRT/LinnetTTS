@@ -27,7 +27,7 @@ Homepage = "https://github.com/VoxRT/LinnetTTS"
 Repository = "https://github.com/VoxRT/LinnetTTS"
 Changelog = "https://github.com/VoxRT/LinnetTTS/blob/main/CHANGELOG.md"
 Issues = "https://github.com/VoxRT/LinnetTTS/issues"
-Weights = "https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v1"
+Weights = "https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v2"
 
 [tool.maturin]
 python-source = "python"

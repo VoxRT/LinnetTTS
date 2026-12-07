@@ -33,7 +33,7 @@ about brand voices and other arrangements. Open source under Apache-2.0, weights
 ## License
 
 LinnetTTS is open source under the Apache License 2.0 (`LICENSE`): the code, and the weights, tokenizer and two built-in
-voices of the `linnet-en-35m` release (`weights-v1`). You may use, modify, fine-tune, convert and redistribute them, in
+voices of the `linnet-en-35m` releases (`weights-v1`, `weights-v2`). You may use, modify, fine-tune, convert and redistribute them, in
 commercial and closed-source products included, with no license fees payable to VoxRT. When you redistribute them, Apache-2.0
 requires you to include the license, mark the files you changed, keep the copyright, patent, trademark and attribution
 notices, and pass on the attributions in `NOTICE` (Section 4 of the license; its text governs). No credit in your product's interface is required.
@@ -52,11 +52,11 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
 ## Quick start
 
-1. **Weights.** Download the archive of the `weights-v1` release (see "Weights" below) and unpack it into `local/` at the
+1. **Weights.** Download the archive of the `weights-v2` release (see "Weights" below) and unpack it into `local/` at the
    repository root. The archive has one top-level directory, so strip it:
 
    ```sh
-   mkdir -p local && tar -xzf linnet-en-35m-weights-v1.tar.gz -C local --strip-components=1
+   mkdir -p local && tar -xzf linnet-en-35m-weights-v2.tar.gz -C local --strip-components=1
    (cd local && sha256sum -c SHA256SUMS)
    ```
 
@@ -71,7 +71,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    `local/` is gitignored: nothing you put there is committed.
 
-2. **Rust runtime.** As a dependency: `linnet-tts = { git = "https://github.com/VoxRT/LinnetTTS", tag = "v0.2.0" }` (the crate
+2. **Rust runtime.** As a dependency: `linnet-tts = { git = "https://github.com/VoxRT/LinnetTTS", tag = "v0.3.0" }` (the crate
    is not on crates.io; see the crate docs with `cargo doc --no-deps` in `runtime/`). The `synth` example takes the weights, the tokenizer, a voice, the text and an output WAV, followed by
    the optional `temp` (0.3), `cfg` (`NaN` = the weights' default), `seed` (0) and `threads` (0 = automatic):
 
@@ -145,7 +145,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
 ## Examples
 
-Four utterances made with the released weights and the default parameters (`temp` 0.3, `cfg` 2.0, `seed` 0); the
+Four utterances made with the `weights-v1` release and its default parameters (`temp` 0.3, `cfg` 2.0, `seed` 0); the
 files are in `examples/audio/` together with the command that reproduces them.
 
 | voice | text | audio |
@@ -231,28 +231,29 @@ File sizes are decimal megabytes (10^6 bytes), as in the weights table below.
 ## Weights
 
 Model weights are not in this repository and are not bundled in any package. Download them from the GitHub release
-`weights-v1` of https://github.com/VoxRT/LinnetTTS (mirror: https://huggingface.co/VoxRT/linnet-en-35m; if Linnet is useful
+`weights-v2` of https://github.com/VoxRT/LinnetTTS (mirror: https://huggingface.co/VoxRT/linnet-en-35m; if Linnet is useful
 to you, a like on that page helps others find it):
 
 | file | purpose |
 |---|---|
-| `linnet-en-35m-weights-v1.tar.gz` | everything below in one archive with the directory layout (`voices/` inside); unpack and run `sha256sum -c SHA256SUMS` |
-| `linnet-en-35m.fp16.safetensors` | runtime weights (fp16 matrices, 83 MB = 83 075 620 bytes); what the Rust runtime and every binding load |
+| `linnet-en-35m-weights-v2.tar.gz` | everything below in one archive with the directory layout (`voices/` inside); unpack and run `sha256sum -c SHA256SUMS` |
+| `linnet-en-35m.fp16.safetensors` | runtime weights (fp16 matrices, 83 MB = 83 075 668 bytes); what the Rust runtime and every binding load |
 | `linnet-en-35m.safetensors` | fp32 reference weights (166 MB) for `linnet_tts_torch` and the golden tests |
 | `tokenizer.model` | SentencePiece model |
 | `voices/<name>.npy` | built-in voices: float32 `[T, 48]` voice-prompt latents (attached to the release as `linnet-en-f1.npy`, `linnet-en-m1.npy`; put them under `local/voices/`) |
 | `SHA256SUMS` | checksums of the files above; verify with `sha256sum -c SHA256SUMS` (macOS: `shasum -a 256 -c`) before use |
 | `MANIFEST.json` | contents, sizes and hashes of the files, the metadata of the weight headers, and the x86-64 reference synthesis (text, parameters, MD5) |
 | `LICENSE`, `NOTICE`, `model-card.md` | license, attribution notice and model card of the weights |
+| previous release: `weights-v1` | the October 2026 model (`cfg` 2.0 at run time); the files that runtimes 0.1.0–0.2.1 use |
 
 The runtime needs three files: the fp16 weights, `tokenizer.model` and one voice `.npy`. Check `SHA256SUMS` after
 downloading. The weights are licensed under Apache-2.0, like the code ("License" above).
 The weight container is documented in `docs/weights-format.md`.
 
-**Runtime versions.** `weights-v1` carries no sampling defaults and works with every runtime version, 0.3.0 included (the
-runtime falls back to `cfg` 2.0 / `eos_threshold` -1.0, bit for bit as before). A weight file that declares `default_cfg` /
-`default_eos_threshold` in its metadata (`docs/weights-format.md`) needs LinnetTTS 0.3.0 or later: an older runtime does
-not read the keys and applies its constant `cfg` 2.0 on top of guidance that is already folded into the model.
+**Runtime versions.** `weights-v2` needs LinnetTTS 0.3.0 or later: its weight file declares `default_cfg` 1.0 (guidance is
+distilled into the model, one trunk pass per step) and `default_eos_threshold` -1.0 (`docs/weights-format.md`), and older
+runtimes do not read the keys and apply their constant `cfg` 2.0 on top of the distilled guidance. `weights-v1` carries no
+defaults and works with every runtime version, 0.3.0 included (the runtime falls back to 2.0 / -1.0, bit for bit as before).
 
 ## Versioning
 

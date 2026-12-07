@@ -12,7 +12,7 @@ pip install linnet-tts soundfile      # soundfile only for writing WAV files in 
 
 Wheels on PyPI: manylinux 2.17 x86_64 and aarch64, macOS 11+ on Apple silicon; no Windows, Intel-macOS or source
 distribution (build from the repository on other platforms, see "Build"). The model files are not in the
-wheel: download a weights release, https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v1 (the fp16 weights,
+wheel: download a weights release, https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v2 (the fp16 weights,
 `tokenizer.model` and a voice `.npy`); weight files that declare their sampling defaults need this version or later. Like the code, they are licensed under Apache-2.0. Source, docs and the streaming
 contract: https://github.com/VoxRT/LinnetTTS.
 

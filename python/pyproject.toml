@@ -14,7 +14,7 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/VoxRT/LinnetTTS"
-Weights = "https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v1"
+Weights = "https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v2"
 
 [build-system]
 requires = ["setuptools>=68"]
