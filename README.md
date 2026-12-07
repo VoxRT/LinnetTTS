@@ -90,7 +90,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    model = linnet_tts.Model("local/linnet-en-35m.fp16.safetensors", "local/tokenizer.model")
    voice = model.load_voice("local/voices/linnet-en-f1.npy")
-   audio = model.synthesize("Hello from Linnet.", voice, temp=0.3, cfg=2.0, seed=0)   # np.float32 @ 24 kHz
+   audio = model.synthesize("Hello from Linnet.", voice, temp=0.3, seed=0)   # np.float32 @ 24 kHz; cfg and the EOS threshold come from the weights
    sf.write("hello.wav", audio, model.sample_rate)
    ```
 
@@ -108,7 +108,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    lin = Linnet.from_files("local/linnet-en-35m.safetensors", "local/tokenizer.model")
    voice = Linnet.load_voice("local/voices/linnet-en-f1.npy")
-   wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3, cfg=2.0)        # torch.float32 [n] @ 24 kHz
+   wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3)        # torch.float32 [n] @ 24 kHz; cfg from the weights
    sf.write("hello.wav", wav.numpy(), lin.sample_rate)
    ```
 

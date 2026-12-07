@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
+## [Unreleased]
+
+### Added
+
+- Weight files can declare their sampling defaults in the metadata: `default_cfg` and `default_eos_threshold`
+  (`docs/weights-format.md`). The runtime reads them (`ModelConfig::default_cfg` / `default_eos_threshold`,
+  `Linnet::default_params`), so do the bindings (`default_cfg` / `default_eos_threshold` on the Python model,
+  `defaultCfg` / `defaultEosThreshold` in Kotlin and Swift, `linnet_default_params()` in C) and the PyTorch package.
+  `tools/convert_from_checkpoint.py` writes them (`--default-cfg`, `--default-eos-threshold`). Files without the keys,
+  such as `weights-v1`, keep behaving as before (2.0 / -1.0).
+
+### Changed
+
+- `cfg` and `eos_threshold` are optional everywhere and default to the weights' values instead of the constants
+  2.0 / -1.0: Rust `SynthParams::default()` carries `NaN` for both until the session resolves them (explicit finite
+  values are kept; non-finite explicit values are rejected), Python `cfg=None` / `eos_threshold=None`, Kotlin and Swift
+  `null` / `nil`, C `NAN` in `linnet_params` or a `NULL` pointer. For the v1 weights nothing changes; a model with
+  guidance baked in declares `default_cfg` 1.0 and then runs one trunk pass per step unless the caller asks otherwise.
+  The examples and READMEs no longer spell `cfg=2.0` out.
+
 ## [0.2.1] - 2026-12-01
 
 ### Changed

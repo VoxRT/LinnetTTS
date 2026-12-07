@@ -158,7 +158,8 @@ fn guarded<'l, T>(env: &mut JNIEnv<'l>, default: T, f: impl FnOnce(&mut JNIEnv<'
 // ---------------------------------------------------------------------------
 // Conversions
 
-/// Validate and convert the Kotlin-side parameters.
+/// Validate and convert the Kotlin-side parameters. `NaN` in `cfg` /
+/// `eos_threshold` (Kotlin `null`) = the defaults the weight file declares.
 pub fn params_from(temp: f32, cfg: f32, max_frames: i32, eos_threshold: f32, seed: i64, threads: i32) -> Result<SynthParams, Error> {
     if max_frames <= 0 {
         return Err(Error::Invalid(format!("maxFrames {max_frames} must be >= 1")));
@@ -291,6 +292,18 @@ pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_modelFree(_env:
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_sampleRate(_env: JNIEnv, _this: JObject, model: jlong) -> jint {
     handle_ref::<ModelHandle>(model).map_or(0, |m| m.model.sample_rate() as jint)
+}
+
+/// Guidance weight the weight file declares (`default_cfg`).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_defaultCfg(_env: JNIEnv, _this: JObject, model: jlong) -> jfloat {
+    handle_ref::<ModelHandle>(model).map_or(f32::NAN, |m| m.model.config().default_cfg)
+}
+
+/// End-of-speech threshold the weight file declares (`default_eos_threshold`).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_defaultEosThreshold(_env: JNIEnv, _this: JObject, model: jlong) -> jfloat {
+    handle_ref::<ModelHandle>(model).map_or(f32::NAN, |m| m.model.config().default_eos_threshold)
 }
 
 #[no_mangle]
@@ -624,6 +637,8 @@ mod tests {
         assert_eq!(p.temp, 0.5);
         assert_eq!(p.cfg, 1.0);
         assert_eq!(p.eos_threshold, 0.25);
+        let d = params_from(0.3, f32::NAN, 300, f32::NAN, 0, 0).unwrap();
+        assert!(d.cfg.is_nan() && d.eos_threshold.is_nan(), "NaN (Kotlin null) passes through to the runtime's model defaults");
     }
 
     #[test]

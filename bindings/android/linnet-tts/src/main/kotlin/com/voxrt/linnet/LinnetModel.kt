@@ -27,6 +27,12 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
     /** Output sample rate in Hz. */
     val sampleRate: Int = LinnetNative.sampleRate(nativeHandle)
 
+    /** Guidance weight the weight file declares (2.0 for the v1 weights, 1.0 when guidance is baked in); used when [SynthParams.cfg] is null. */
+    val defaultCfg: Float = LinnetNative.defaultCfg(nativeHandle)
+
+    /** End-of-speech threshold the weight file declares; used when [SynthParams.eosThreshold] is null. */
+    val defaultEosThreshold: Float = LinnetNative.defaultEosThreshold(nativeHandle)
+
     /** Samples produced per LM step (two codec frames, 1920 = 80 ms). Largest chunk a session returns. */
     val samplesPerStep: Int = LinnetNative.samplesPerStep(nativeHandle)
 
@@ -96,7 +102,7 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
     fun synthesize(text: String, voice: Voice, params: SynthParams = SynthParams()): FloatArray =
         LinnetNative.synthesize(
             nativeHandle, voice.nativeHandle, text,
-            params.temp, params.cfg, params.maxFrames, params.eosThreshold, params.seed, params.threads,
+            params.temp, params.cfg ?: Float.NaN, params.maxFrames, params.eosThreshold ?: Float.NaN, params.seed, params.threads,
         )
 
     /** Streaming session bound to [voice]. Call [LinnetSession.prime] before stepping. */
@@ -105,7 +111,7 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
         LinnetSession(
             LinnetNative.sessionNew(
                 nativeHandle, voice.nativeHandle,
-                params.temp, params.cfg, params.maxFrames, params.eosThreshold, params.seed, params.threads,
+                params.temp, params.cfg ?: Float.NaN, params.maxFrames, params.eosThreshold ?: Float.NaN, params.seed, params.threads,
             ),
             samplesPerStep,
         )

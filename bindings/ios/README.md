@@ -12,7 +12,7 @@ let model = try LinnetModel(weightsPath: weights, tokenizerPath: tokenizer)   //
 let voice = try model.loadVoice(path: voicePath)                               // [T, 48] float32 .npy
 
 let audio: [Float] = try model.synthesize(text: "Hello there.", voice: voice,
-                                          params: SynthParams(temp: 0.3, cfg: 2.0, seed: 0))
+                                          params: SynthParams(temp: 0.3, seed: 0))   // cfg from the weights (model.defaultCfg)
 
 let session = try model.session(voice: voice, params: SynthParams(seed: 0))   // streaming, 80 ms per step
 let player = try LinnetPlayer(sampleRate: model.sampleRate)                    // AVAudioEngine + AVAudioPlayerNode

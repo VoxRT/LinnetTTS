@@ -189,3 +189,15 @@ def test_perf_report(model, voice):
     secs = len(audio) / model.sample_rate
     print(f"\nperf: {secs:.2f} s of audio in {dt*1e3:.0f} ms, RTF {100*dt/secs:.1f} %")
     assert secs > 0
+
+
+def test_defaults_follow_the_weights(model, voice):
+    # The v1 weights carry no default_cfg / default_eos_threshold: 2.0 / -1.0, and omitting the
+    # arguments gives the same audio as spelling those values out.
+    assert (model.default_cfg, model.default_eos_threshold) == (2.0, -1.0)
+    text = "Defaults come from the weights."
+    implicit = model.synthesize(text, voice, temp=0.3, seed=11, max_frames=6)
+    explicit = model.synthesize(text, voice, temp=0.3, cfg=2.0, eos_threshold=-1.0, seed=11, max_frames=6)
+    assert implicit == explicit
+    with pytest.raises(ValueError):
+        model.synthesize(text, voice, cfg=float("inf"), max_frames=2)

@@ -39,7 +39,7 @@ def run_linnet(threads):
     v = m.load_voice(f"{M}/linnet/voices/linnet-en-f1.npy")
     sr = m.sample_rate
     def gen(text):
-        s = m.session(v, temp=0.3, cfg=2.0, seed=0, threads=threads)
+        s = m.session(v, temp=0.3, seed=0, threads=threads)   # cfg from the weights
         s.prime(text)
         while True:
             c = s.step()

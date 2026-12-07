@@ -32,11 +32,16 @@ def _lm_frames_to_codec(latents: torch.Tensor) -> torch.Tensor:
 
 
 class Linnet:
-    def __init__(self, lm: FlowLM, decoder: VocosDecoder, tokenizer: Tokenizer):
+    def __init__(self, lm: FlowLM, decoder: VocosDecoder, tokenizer: Tokenizer,
+                 default_cfg: float = 2.0, default_eos_threshold: float = -1.0):
         self.lm = lm.eval()
         self.decoder = decoder.eval()
         self.tokenizer = tokenizer
         self.sample_rate = SAMPLE_RATE
+        # Sampling defaults the weight file declares (`default_cfg`, `default_eos_threshold`);
+        # 2.0 / -1.0 for weight files without the keys (the v1 release).
+        self.default_cfg = float(default_cfg)
+        self.default_eos_threshold = float(default_eos_threshold)
 
     # ------------------------------------------------------------------ weights
     @staticmethod
@@ -61,7 +66,9 @@ class Linnet:
         dec.load_state_dict(dec_sd, strict=True)
         lm.to(device)
         dec.to(device)
-        return cls(lm, dec, Tokenizer(tokenizer, expected_vocab=lm_cfg.vocab_size))
+        return cls(lm, dec, Tokenizer(tokenizer, expected_vocab=lm_cfg.vocab_size),
+                   default_cfg=float(meta.get("default_cfg", 2.0)),
+                   default_eos_threshold=float(meta.get("default_eos_threshold", -1.0)))
 
     @staticmethod
     def save_weights(path: str | Path, lm: FlowLM, decoder: VocosDecoder, extra_meta: dict | None = None):
@@ -99,17 +106,23 @@ class Linnet:
             raise ValueError(f"voice latents must be [T, {ld}] with T >= 1, got {tuple(v.shape)}")
         return v.to(self.device, torch.float32)
 
-    @staticmethod
-    def _check(text: str, temp: float, cfg: float, max_frames: int) -> None:
-        """The same argument rules as the Rust runtime and the `linnet-tts` wheel."""
+    def _resolve(self, text: str, temp: float, cfg: float | None, max_frames: int,
+                 eos_threshold: float | None) -> tuple[float, float]:
+        """The same argument rules as the Rust runtime and the `linnet-tts` wheel; `None` for
+        `cfg` / `eos_threshold` takes the defaults the weight file declares."""
         if not text or not text.strip():
             raise ValueError("empty input: the text is blank")
         if not (temp >= 0.0 and math.isfinite(temp)):
             raise ValueError(f"temp {temp} must be finite and >= 0")
+        cfg = self.default_cfg if cfg is None else cfg
+        eos_threshold = self.default_eos_threshold if eos_threshold is None else eos_threshold
         if not math.isfinite(cfg):
             raise ValueError("cfg must be finite")
+        if not math.isfinite(eos_threshold):
+            raise ValueError("eos_threshold must be finite")
         if max_frames < 1:
             raise ValueError("max_frames must be at least 1")
+        return cfg, eos_threshold
 
     @torch.no_grad()
     def generate(
@@ -117,13 +130,16 @@ class Linnet:
         text: str,
         voice_latents,
         temp: float = 0.3,
-        cfg: float = 2.0,
+        cfg: float | None = None,
         max_frames: int = 300,
-        eos_threshold: float = -1.0,
+        eos_threshold: float | None = None,
         generator: torch.Generator | None = None,
     ) -> torch.Tensor:
-        """Sample LM latents for `text` -> [T, 48] in codec space (T <= max_frames)."""
-        self._check(text, temp, cfg, max_frames)
+        """Sample LM latents for `text` -> [T, 48] in codec space (T <= max_frames).
+
+        `cfg` / `eos_threshold` default to the values the weight file declares
+        (`default_cfg`, `default_eos_threshold`)."""
+        cfg, eos_threshold = self._resolve(text, temp, cfg, max_frames, eos_threshold)
         tokens = self.tokenizer.encode_tensor(text)
         frames = list(
             self.lm.generate(
@@ -155,9 +171,9 @@ class Linnet:
         text: str,
         voice_latents,
         temp: float = 0.3,
-        cfg: float = 2.0,
+        cfg: float | None = None,
         max_frames: int = 300,
-        eos_threshold: float = -1.0,
+        eos_threshold: float | None = None,
         generator: torch.Generator | None = None,
         pad_tail: bool = True,
     ) -> Iterator[torch.Tensor]:
@@ -165,9 +181,9 @@ class Linnet:
 
         Concatenating the chunks gives exactly `decode(generate(...))` when `pad_tail` is set:
         the first chunk is shorter by `OUTPUT_DELAY` samples and the final chunk is the delay's
-        worth of zeros.
+        worth of zeros. `cfg` / `eos_threshold` default to the weight file's values.
         """
-        self._check(text, temp, cfg, max_frames)
+        cfg, eos_threshold = self._resolve(text, temp, cfg, max_frames, eos_threshold)
         tokens = self.tokenizer.encode_tensor(text)
         st = self.decoder.init_stream(1, self.device)
         skip = OUTPUT_DELAY

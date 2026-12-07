@@ -14,6 +14,11 @@ public final class LinnetModel: @unchecked Sendable {
 
     /// Output sample rate in Hz (24000).
     public let sampleRate: Int
+    /// Guidance weight the weight file declares (2.0 for the v1 weights, 1.0 when guidance is baked in); used when
+    /// `SynthParams.cfg` is `nil`.
+    public let defaultCfg: Float
+    /// End-of-speech threshold the weight file declares; used when `SynthParams.eosThreshold` is `nil`.
+    public let defaultEosThreshold: Float
     /// Samples produced per LM step (two codec frames, 1920 = 80 ms). Largest chunk a session returns.
     public let samplesPerStep: Int
     /// Delay compensated by a streaming session, in samples (720): the first chunk is this much
@@ -30,6 +35,10 @@ public final class LinnetModel: @unchecked Sendable {
         handle = h
         sampleRate = Int(linnet_sample_rate(h))
         samplesPerStep = Int(linnet_samples_per_step(h))
+        var p = linnet_params()
+        linnet_default_params(h, &p)
+        defaultCfg = p.cfg
+        defaultEosThreshold = p.eos_threshold
     }
 
     public convenience init(weightsURL: URL, tokenizerURL: URL) throws {

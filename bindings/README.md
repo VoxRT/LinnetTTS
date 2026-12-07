@@ -116,7 +116,7 @@ pip install target/wheels/linnet_tts-*.whl
 import linnet_tts
 model = linnet_tts.Model("linnet-en-35m.fp16.safetensors", "tokenizer.model")
 voice = model.load_voice("voice.npy")                 # or linnet_tts.Voice.from_array(latents)
-audio = model.synthesize("Hello there.", voice, temp=0.3, cfg=2.0, seed=0)   # np.float32 @ 24 kHz
+audio = model.synthesize("Hello there.", voice, temp=0.3, seed=0)   # np.float32 @ 24 kHz; cfg from the weights
 
 session = model.session(voice, seed=0)
 session.prime("Hello there.")

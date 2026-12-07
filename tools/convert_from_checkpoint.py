@@ -14,6 +14,7 @@ Only the decoder tensors are taken from it.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -149,7 +150,16 @@ def main(argv=None):
     ap.add_argument("--codec", required=True, type=Path, help="codec training checkpoint (.ckpt)")
     ap.add_argument("--out", required=True, type=Path, help="output .safetensors")
     ap.add_argument("--no-ema", action="store_true", help="use raw (non-EMA) LM weights")
+    ap.add_argument("--default-cfg", type=float, default=2.0,
+                    help="guidance weight the weights were made for, written to the metadata (`default_cfg`); "
+                         "1.0 for a model with guidance baked in (one trunk pass per step)")
+    ap.add_argument("--default-eos-threshold", type=float, default=-1.0,
+                    help="end-of-speech threshold written to the metadata (`default_eos_threshold`)")
     a = ap.parse_args(argv)
+    if not (math.isfinite(a.default_cfg) and a.default_cfg > 0):
+        ap.error("--default-cfg must be finite and > 0")
+    if not math.isfinite(a.default_eos_threshold):
+        ap.error("--default-eos-threshold must be finite")
 
     lm_payload = torch.load(a.lm, map_location="cpu", weights_only=False)
     codec_blob = torch.load(a.codec, map_location="cpu", weights_only=False)
@@ -166,6 +176,7 @@ def main(argv=None):
     a.out.parent.mkdir(parents=True, exist_ok=True)
     Linnet.save_weights(a.out, lm, dec, extra_meta={
         "lm_step": lm_payload.get("step", ""), "lm_ema": str(bool(n_ema)),
+        "default_cfg": f"{a.default_cfg:g}", "default_eos_threshold": f"{a.default_eos_threshold:g}",
     })
     print(f"LM params      {lm.n_params():>12,d}  (EMA tensors applied: {n_ema})")
     print(f"decoder params {dec.n_params():>12,d}")

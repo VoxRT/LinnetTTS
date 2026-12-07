@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun runSynthesis(text: String, prewarm: Boolean = false) {
         val (m, v) = ensureModel()
-        m.session(v, SynthParams(temp = 0.3f, cfg = 2.0f, seed = 0)).use { session ->
+        m.session(v, SynthParams(temp = 0.3f, seed = 0)).use { session ->
             AudioTrackPlayer(m.sampleRate).use { player ->
                 if (prewarm) player.prewarm()
                 val t0 = SystemClock.elapsedRealtime()

@@ -22,7 +22,7 @@ import linnet_tts, soundfile as sf
 model = linnet_tts.Model("linnet-en-35m.fp16.safetensors", "tokenizer.model")
 voice = model.load_voice("voice.npy")                     # [T, 48] float32 .npy; prepared for the model
 
-audio = model.synthesize("Hello there.", voice, temp=0.3, cfg=2.0, seed=0)
+audio = model.synthesize("Hello there.", voice, temp=0.3, seed=0)   # cfg and eos_threshold default to the weights' values (model.default_cfg)
 sf.write("hello.wav", audio, model.sample_rate)           # float32, 24 kHz
 
 session = model.session(voice, seed=0)

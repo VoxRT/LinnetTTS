@@ -33,15 +33,23 @@ use crate::voice::VoiceLatents;
 use crate::weights;
 
 /// Sampling parameters of one utterance.
+///
+/// `cfg` and `eos_threshold` left at `NaN` (what [`SynthParams::default`]
+/// gives) take the values the weight file declares in its metadata
+/// (`default_cfg`, `default_eos_threshold`; see [`ModelConfig`]). They are
+/// resolved when a session is created; [`Linnet::default_params`] returns
+/// them resolved.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SynthParams {
     /// Variance of the flow start noise: `x0 ~ N(0, temp)`. `0` is deterministic.
     pub temp: f32,
-    /// Classifier-free guidance weight; `1` disables the unconditional stream.
+    /// Classifier-free guidance weight; `1` disables the unconditional
+    /// stream (one trunk pass per step). `NaN` = the model's default.
     pub cfg: f32,
     /// Upper bound on LM steps (80 ms each).
     pub max_frames: usize,
-    /// Stop when the end-of-speech logit exceeds this value.
+    /// Stop when the end-of-speech logit exceeds this value. `NaN` = the
+    /// model's default.
     pub eos_threshold: f32,
     /// Seed of the noise generator.
     pub seed: u64,
@@ -54,15 +62,31 @@ pub struct SynthParams {
 }
 
 impl Default for SynthParams {
+    /// `temp 0.3, max_frames 300, seed 0, threads 0`; `cfg` and
+    /// `eos_threshold` follow the model (`NaN` until resolved).
     fn default() -> Self {
         SynthParams {
             temp: 0.3,
-            cfg: 2.0,
+            cfg: f32::NAN,
             max_frames: 300,
-            eos_threshold: -1.0,
+            eos_threshold: f32::NAN,
             seed: 0,
             threads: 0,
         }
+    }
+}
+
+impl SynthParams {
+    /// Replace a `NaN` `cfg` / `eos_threshold` by the model's defaults.
+    /// Finite values are kept as given.
+    pub fn resolve(mut self, cfg: &ModelConfig) -> Self {
+        if self.cfg.is_nan() {
+            self.cfg = cfg.default_cfg;
+        }
+        if self.eos_threshold.is_nan() {
+            self.eos_threshold = cfg.default_eos_threshold;
+        }
+        self
     }
 }
 
@@ -187,6 +211,12 @@ impl Linnet {
         if slot.threads() != want.clamp(1, crate::pool::MAX_THREADS) {
             *slot = Arc::new(ThreadPool::new(want));
         }
+    }
+
+    /// [`SynthParams::default`] with `cfg` and `eos_threshold` resolved
+    /// from this model's metadata.
+    pub fn default_params(&self) -> SynthParams {
+        SynthParams::default().resolve(&self.cfg)
     }
 
     pub fn config(&self) -> &ModelConfig {
@@ -363,6 +393,7 @@ impl<'m> Session<'m> {
 
     fn new_inner(model: &'m Linnet, voice: Vec<f32>, frames: usize, params: SynthParams) -> Result<Self> {
         let cfg = &model.cfg;
+        let params = params.resolve(cfg);
         let ld = cfg.lm.latent_dim;
         let d = cfg.lm.d_model;
         if !(params.temp >= 0.0 && params.temp.is_finite()) {
@@ -370,6 +401,9 @@ impl<'m> Session<'m> {
         }
         if !params.cfg.is_finite() {
             return Err(Error::Invalid("cfg must be finite".into()));
+        }
+        if !params.eos_threshold.is_finite() {
+            return Err(Error::Invalid("eos_threshold must be finite".into()));
         }
         if params.max_frames == 0 {
             return Err(Error::Invalid("max_frames must be at least 1".into()));

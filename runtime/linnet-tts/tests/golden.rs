@@ -456,3 +456,26 @@ fn kept_voice_prefix_is_bit_exact() {
         println!("kept voice prefix: bit-exact on {}", w.display());
     }
 }
+
+/// `SynthParams::default()` follows the weight file: the v1 weights carry no
+/// `default_cfg` / `default_eos_threshold`, so they resolve to 2.0 / -1.0 and
+/// the audio is bit-identical to spelling those values out.
+#[test]
+fn default_params_follow_the_weights() {
+    let (Some(w), Some(t), Some(v)) = (weights(), tokenizer(), voice()) else { return };
+    let model = Linnet::load(w, t).unwrap();
+    let voice = VoiceLatents::load(v).unwrap();
+    let d = model.default_params();
+    assert_eq!((d.cfg, d.eos_threshold), (2.0, -1.0));
+    assert!(SynthParams::default().cfg.is_nan() && SynthParams::default().eos_threshold.is_nan());
+    let text = "Defaults come from the weights.";
+    let implicit = model
+        .synthesize(text, &voice, SynthParams { max_frames: 6, seed: 11, ..SynthParams::default() })
+        .unwrap();
+    let explicit = model
+        .synthesize(text, &voice, SynthParams { cfg: 2.0, eos_threshold: -1.0, max_frames: 6, seed: 11, ..SynthParams::default() })
+        .unwrap();
+    assert_eq!(implicit, explicit);
+    // A NaN that is not the sentinel path still cannot leak into sampling: non-finite explicit values are rejected.
+    assert!(Session::new(&model, &voice, SynthParams { cfg: f32::INFINITY, ..SynthParams::default() }).is_err());
+}
