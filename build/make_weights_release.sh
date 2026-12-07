@@ -126,7 +126,7 @@ def safetensors_header(path):
                 fail(f"{path}: __metadata__ lacks {key} (required from weights-v2 on)")
         try:
             cfg, eos = float(meta["default_cfg"]), float(meta["default_eos_threshold"])
-        except ValueError:
+        except (TypeError, ValueError):
             fail(f"{path}: default_cfg / default_eos_threshold are not numbers")
         if not (math.isfinite(cfg) and cfg > 0 and math.isfinite(eos)):
             fail(f"{path}: default_cfg must be finite and > 0, default_eos_threshold finite; got {cfg!r} / {eos!r}")

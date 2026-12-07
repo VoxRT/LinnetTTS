@@ -457,9 +457,9 @@ fn kept_voice_prefix_is_bit_exact() {
     }
 }
 
-/// `SynthParams::default()` follows the weight file: the v1 weights carry no
-/// `default_cfg` / `default_eos_threshold`, so they resolve to 2.0 / -1.0 and
-/// the audio is bit-identical to spelling those values out.
+/// `SynthParams::default()` follows the weight file: omitting `cfg` /
+/// `eos_threshold` gives audio bit-identical to spelling the model's declared
+/// defaults out (2.0 / -1.0 for files without the keys, such as the v1 weights).
 #[test]
 fn default_params_follow_the_weights() {
     let (Some(w), Some(t), Some(v)) = (weights(), tokenizer(), voice()) else { return };
