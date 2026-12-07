@@ -9,7 +9,7 @@ import com.voxrt.linnet.*
 val model = LinnetModel(File(filesDir, "linnet-en-35m.fp16.safetensors"), File(filesDir, "tokenizer.model"))
 val voice = model.loadVoice(File(filesDir, "voice.npy"))          // [T, 48] float32 .npy
 
-val audio: FloatArray = model.synthesize("Hello there.", voice, SynthParams(temp = 0.3f, cfg = 2.0f, seed = 0))
+val audio: FloatArray = model.synthesize("Hello there.", voice, SynthParams(temp = 0.3f, seed = 0))   // cfg from the weights (model.defaultCfg)
 
 model.session(voice, SynthParams(seed = 0)).use { session ->      // streaming, 80 ms per step
     AudioTrackPlayer(model.sampleRate).use { player ->

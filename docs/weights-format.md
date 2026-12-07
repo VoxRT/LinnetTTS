@@ -13,6 +13,8 @@ in `__metadata__`, so a loader needs nothing but the file.
 | `lm_step` | `800000` | training step the LM weights come from (informational) |
 | `lm_ema` | `True` | whether the LM tensors are EMA weights (informational) |
 | `output_delay` | `720` | samples: the decoder reproduces its input delayed by this amount; synthesis drops the first `output_delay` samples and appends as many zeros |
+| `default_cfg` | `2.0` | guidance weight the weights were made for; sessions created without an explicit `cfg` use it. Absent in the v1 release (readers fall back to `2.0`); `1.0` for a model with guidance baked in, which the runtime then runs with one trunk pass per step |
+| `default_eos_threshold` | `-1.0` | end-of-speech threshold used when none is given; absent in v1 (fallback `-1.0`) |
 | `lm_config` | JSON | `latent_dim 48, d_model 512, n_layers 6, n_heads 8, ff_mult 4, rope_max_period 1e4, vocab_size 6000, head_dim 512, head_depth 6, head_time_dim 256, head_time_max_period 1e4` (the token table has `vocab_size + 1` rows: the last one is the padding id) |
 | `decoder_config` | JSON | `latent_dim 24, fps_x2 50, d_low 384, n_low 2, d_high 384, n_high 8, expand 3, kernel 7, hop 240, win 960, n_fft 1024, layer_scale_init 1e-6, mag_bias_init -4.0, logmag_min -12.0, logmag_max ln(100)` |
 

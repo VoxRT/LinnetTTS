@@ -38,15 +38,30 @@ fn pcm_bytes<'py>(py: Python<'py>, pcm: &[f32]) -> Bound<'py, PyBytes> {
     .expect("byte buffer")
 }
 
-fn params_from(temp: f32, cfg: f32, max_frames: u32, eos_threshold: f32, seed: u64, threads: u32) -> PyResult<SynthParams> {
+/// `cfg` / `eos_threshold` `None` = the defaults the weight file declares
+/// (resolved by the runtime when the session is created).
+fn params_from(
+    temp: f32,
+    cfg: Option<f32>,
+    max_frames: u32,
+    eos_threshold: Option<f32>,
+    seed: u64,
+    threads: u32,
+) -> PyResult<SynthParams> {
     if max_frames == 0 {
         return Err(PyValueError::new_err("max_frames must be >= 1"));
     }
+    if cfg.is_some_and(|c| !c.is_finite()) {
+        return Err(PyValueError::new_err("cfg must be finite"));
+    }
+    if eos_threshold.is_some_and(|e| !e.is_finite()) {
+        return Err(PyValueError::new_err("eos_threshold must be finite"));
+    }
     Ok(SynthParams {
         temp,
-        cfg,
+        cfg: cfg.unwrap_or(f32::NAN),
         max_frames: max_frames as usize,
-        eos_threshold,
+        eos_threshold: eos_threshold.unwrap_or(f32::NAN),
         seed,
         threads: threads as usize,
     })
@@ -77,6 +92,18 @@ impl PyModel {
     #[getter]
     fn samples_per_step(&self) -> usize {
         self.inner.samples_per_step()
+    }
+
+    /// Guidance weight the weight file declares (`default_cfg`; 2.0 for the v1 weights, 1.0 when guidance is baked in).
+    #[getter]
+    fn default_cfg(&self) -> f32 {
+        self.inner.config().default_cfg
+    }
+
+    /// End-of-speech threshold the weight file declares (`default_eos_threshold`).
+    #[getter]
+    fn default_eos_threshold(&self) -> f32 {
+        self.inner.config().default_eos_threshold
     }
 
     /// Width of one LM latent (and of a voice row).
@@ -145,7 +172,7 @@ impl PyModel {
     }
 
     /// Whole utterance as little-endian float32 bytes.
-    #[pyo3(signature = (text, voice, temp=0.3, cfg=2.0, max_frames=300, eos_threshold=-1.0, seed=0, threads=0))]
+    #[pyo3(signature = (text, voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0))]
     #[allow(clippy::too_many_arguments)]
     fn synthesize<'py>(
         &self,
@@ -153,9 +180,9 @@ impl PyModel {
         text: &str,
         voice: &PyVoice,
         temp: f32,
-        cfg: f32,
+        cfg: Option<f32>,
         max_frames: u32,
-        eos_threshold: f32,
+        eos_threshold: Option<f32>,
         seed: u64,
         threads: u32,
     ) -> PyResult<Bound<'py, PyBytes>> {
@@ -195,15 +222,15 @@ impl PyModel {
     }
 
     /// Streaming session bound to `voice`.
-    #[pyo3(signature = (voice, temp=0.3, cfg=2.0, max_frames=300, eos_threshold=-1.0, seed=0, threads=0))]
+    #[pyo3(signature = (voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0))]
     #[allow(clippy::too_many_arguments)]
     fn session(
         &self,
         voice: &PyVoice,
         temp: f32,
-        cfg: f32,
+        cfg: Option<f32>,
         max_frames: u32,
-        eos_threshold: f32,
+        eos_threshold: Option<f32>,
         seed: u64,
         threads: u32,
     ) -> PyResult<PySession> {

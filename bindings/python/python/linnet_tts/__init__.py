@@ -164,6 +164,17 @@ class Model:
         return self._m.latent_dim
 
     @property
+    def default_cfg(self) -> float:
+        """Guidance weight the weight file declares (2.0 for the v1 weights, 1.0 when guidance is
+        baked in); used when ``cfg`` is omitted."""
+        return self._m.default_cfg
+
+    @property
+    def default_eos_threshold(self) -> float:
+        """End-of-speech threshold the weight file declares; used when ``eos_threshold`` is omitted."""
+        return self._m.default_eos_threshold
+
+    @property
     def output_delay(self) -> int:
         """Decoder delay compensated by the session, in samples (720)."""
         return self._m.output_delay
@@ -211,15 +222,17 @@ class Model:
         text: str,
         voice: Voice,
         temp: float = 0.3,
-        cfg: float = 2.0,
+        cfg: Optional[float] = None,
         max_frames: int = 300,
-        eos_threshold: float = -1.0,
+        eos_threshold: Optional[float] = None,
         seed: int = 0,
         threads: int = 0,
     ) -> np.ndarray:
         """Whole utterance as a float32 array at ``sample_rate``.
 
-        ``threads``: 1 = single-threaded, 0 = automatic; the result does not depend on it.
+        ``cfg`` and ``eos_threshold`` default to the values the weight file declares
+        (``default_cfg``, ``default_eos_threshold``). ``threads``: 1 = single-threaded,
+        0 = automatic; the result does not depend on it.
         """
         data = self._m.synthesize(
             text,
@@ -237,13 +250,14 @@ class Model:
         self,
         voice: Voice,
         temp: float = 0.3,
-        cfg: float = 2.0,
+        cfg: Optional[float] = None,
         max_frames: int = 300,
-        eos_threshold: float = -1.0,
+        eos_threshold: Optional[float] = None,
         seed: int = 0,
         threads: int = 0,
     ) -> Session:
-        """Streaming session for ``voice``; call ``prime(text)`` then iterate."""
+        """Streaming session for ``voice``; call ``prime(text)`` then iterate. ``cfg`` and
+        ``eos_threshold`` default to the weight file's values."""
         return Session(
             self._m.session(
                 voice._v,

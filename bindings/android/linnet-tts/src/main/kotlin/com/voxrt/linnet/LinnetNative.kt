@@ -20,6 +20,8 @@ internal object LinnetNative {
     external fun modelFromBytes(weights: ByteArray, tokenizer: ByteArray): Long
     external fun modelFree(model: Long)
     external fun sampleRate(model: Long): Int
+    external fun defaultCfg(model: Long): Float
+    external fun defaultEosThreshold(model: Long): Float
     external fun samplesPerStep(model: Long): Int
     external fun latentDim(model: Long): Int
     external fun outputDelay(model: Long): Int

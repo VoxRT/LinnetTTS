@@ -65,6 +65,8 @@ fn main() {
     }
 
     let mut session = Session::new(&model, &voice, params).expect("session");
+    let p = session.params();
+    println!("cfg {} ({} trunk stream{}), eos_threshold {} (defaults from the weights unless given)", p.cfg, if p.cfg == 1.0 { 1 } else { 2 }, if p.cfg == 1.0 { "" } else { "s" }, p.eos_threshold);
     let t1 = Instant::now();
     session.prime(&args[4]).expect("prime");
     let prime_ms = t1.elapsed().as_secs_f64() * 1e3;

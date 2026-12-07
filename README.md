@@ -73,7 +73,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
 2. **Rust runtime.** As a dependency: `linnet-tts = { git = "https://github.com/VoxRT/LinnetTTS", tag = "v0.2.0" }` (the crate
    is not on crates.io; see the crate docs with `cargo doc --no-deps` in `runtime/`). The `synth` example takes the weights, the tokenizer, a voice, the text and an output WAV, followed by
-   the optional `temp` (0.3), `cfg` (2.0), `seed` (0) and `threads` (0 = automatic):
+   the optional `temp` (0.3), `cfg` (`NaN` = the weights' default), `seed` (0) and `threads` (0 = automatic):
 
    ```sh
    cd runtime
@@ -90,7 +90,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    model = linnet_tts.Model("local/linnet-en-35m.fp16.safetensors", "local/tokenizer.model")
    voice = model.load_voice("local/voices/linnet-en-f1.npy")
-   audio = model.synthesize("Hello from Linnet.", voice, temp=0.3, cfg=2.0, seed=0)   # np.float32 @ 24 kHz
+   audio = model.synthesize("Hello from Linnet.", voice, temp=0.3, seed=0)   # np.float32 @ 24 kHz; cfg and the EOS threshold come from the weights
    sf.write("hello.wav", audio, model.sample_rate)
    ```
 
@@ -108,7 +108,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    lin = Linnet.from_files("local/linnet-en-35m.safetensors", "local/tokenizer.model")
    voice = Linnet.load_voice("local/voices/linnet-en-f1.npy")
-   wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3, cfg=2.0)        # torch.float32 [n] @ 24 kHz
+   wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3)        # torch.float32 [n] @ 24 kHz; cfg from the weights
    sf.write("hello.wav", wav.numpy(), lin.sample_rate)
    ```
 
@@ -248,6 +248,11 @@ to you, a like on that page helps others find it):
 The runtime needs three files: the fp16 weights, `tokenizer.model` and one voice `.npy`. Check `SHA256SUMS` after
 downloading. The weights are licensed under Apache-2.0, like the code ("License" above).
 The weight container is documented in `docs/weights-format.md`.
+
+**Runtime versions.** `weights-v1` carries no sampling defaults and works with every runtime version, 0.3.0 included (the
+runtime falls back to `cfg` 2.0 / `eos_threshold` -1.0, bit for bit as before). A weight file that declares `default_cfg` /
+`default_eos_threshold` in its metadata (`docs/weights-format.md`) needs LinnetTTS 0.3.0 or later: an older runtime does
+not read the keys and applies its constant `cfg` 2.0 on top of guidance that is already folded into the model.
 
 ## Versioning
 

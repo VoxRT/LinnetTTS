@@ -11,9 +11,9 @@ pip install linnet-tts soundfile      # soundfile only for writing WAV files in 
 ```
 
 Wheels on PyPI: manylinux 2.17 x86_64 and aarch64, macOS 11+ on Apple silicon; no Windows, Intel-macOS or source
-distribution in 0.2.0 (build from the repository on other platforms, see "Build"). The model files are not in the
-wheel: download the weights release https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v1 (the fp16 weights,
-`tokenizer.model` and a voice `.npy`). Like the code, they are licensed under Apache-2.0. Source, docs and the streaming
+distribution (build from the repository on other platforms, see "Build"). The model files are not in the
+wheel: download a weights release, https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v1 (the fp16 weights,
+`tokenizer.model` and a voice `.npy`); weight files that declare their sampling defaults need this version or later. Like the code, they are licensed under Apache-2.0. Source, docs and the streaming
 contract: https://github.com/VoxRT/LinnetTTS.
 
 ```python
@@ -22,7 +22,7 @@ import linnet_tts, soundfile as sf
 model = linnet_tts.Model("linnet-en-35m.fp16.safetensors", "tokenizer.model")
 voice = model.load_voice("voice.npy")                     # [T, 48] float32 .npy; prepared for the model
 
-audio = model.synthesize("Hello there.", voice, temp=0.3, cfg=2.0, seed=0)
+audio = model.synthesize("Hello there.", voice, temp=0.3, seed=0)   # cfg and eos_threshold default to the weights' values (model.default_cfg)
 sf.write("hello.wav", audio, model.sample_rate)           # float32, 24 kHz
 
 session = model.session(voice, seed=0)

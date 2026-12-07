@@ -4,12 +4,14 @@ import CLinnetTTS
 public struct SynthParams: Equatable, Sendable {
     /// Variance of the flow start noise; 0 is deterministic.
     public var temp: Float
-    /// Classifier-free guidance weight; 1 disables the unconditional stream (faster).
-    public var cfg: Float
+    /// Classifier-free guidance weight; 1 disables the unconditional stream (one trunk pass per step).
+    /// `nil` = the value the weight file declares (2.0 for the v1 weights, 1.0 for weights with guidance
+    /// baked in); see `LinnetModel.defaultCfg`.
+    public var cfg: Float?
     /// Upper bound on LM steps (80 ms each); 300 = 24 s.
     public var maxFrames: Int
-    /// Stop when the end-of-speech logit exceeds this value.
-    public var eosThreshold: Float
+    /// Stop when the end-of-speech logit exceeds this value; `nil` = the value the weight file declares.
+    public var eosThreshold: Float?
     /// Seed of the noise generator; the same seed gives the same audio.
     public var seed: UInt64
     /// Threads the model uses while this utterance runs: 1 = single-threaded, 0 = automatic
@@ -19,16 +21,17 @@ public struct SynthParams: Equatable, Sendable {
 
     public init(
         temp: Float = 0.3,
-        cfg: Float = 2.0,
+        cfg: Float? = nil,
         maxFrames: Int = 300,
-        eosThreshold: Float = -1.0,
+        eosThreshold: Float? = nil,
         seed: UInt64 = 0,
         threads: Int = 0
     ) {
         precondition(maxFrames >= 1, "maxFrames must be >= 1")
         precondition(threads >= 0, "threads must be >= 0")
         precondition(temp >= 0 && temp.isFinite, "temp must be finite and >= 0")
-        precondition(cfg.isFinite, "cfg must be finite")
+        precondition(cfg == nil || cfg!.isFinite, "cfg must be finite")
+        precondition(eosThreshold == nil || eosThreshold!.isFinite, "eosThreshold must be finite")
         self.temp = temp
         self.cfg = cfg
         self.maxFrames = maxFrames
@@ -38,6 +41,6 @@ public struct SynthParams: Equatable, Sendable {
     }
 
     var cParams: linnet_params {
-        linnet_params(temp: temp, cfg: cfg, eos_threshold: eosThreshold, max_frames: UInt32(maxFrames), seed: seed)
+        linnet_params(temp: temp, cfg: cfg ?? .nan, eos_threshold: eosThreshold ?? .nan, max_frames: UInt32(maxFrames), seed: seed)
     }
 }

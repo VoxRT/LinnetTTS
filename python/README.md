@@ -25,7 +25,7 @@ from linnet_tts_torch import Linnet
 
 lin = Linnet.from_files("local/linnet-en-35m.safetensors", "local/tokenizer.model")
 voice = Linnet.load_voice("local/voices/linnet-en-f1.npy")                 # [T, 48] float32 tensor
-wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3, cfg=2.0)       # torch.float32 [n] @ 24 kHz
+wav = lin.synthesize("Hello from Linnet.", voice, temp=0.3)       # torch.float32 [n] @ 24 kHz; cfg from the weights
 sf.write("hello.wav", wav.numpy(), lin.sample_rate)
 ```
 

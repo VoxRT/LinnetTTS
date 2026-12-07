@@ -112,6 +112,45 @@ pub struct ModelConfig {
     /// The decoder reproduces its input delayed by this many samples;
     /// synthesis drops them at the start and pads the end.
     pub output_delay: usize,
+    /// Guidance weight the weights were made for (`default_cfg` in the
+    /// metadata; 2.0 when the key is absent, as in the v1 release). A
+    /// distilled model that bakes guidance in declares 1.0: one trunk
+    /// pass per step.
+    pub default_cfg: f32,
+    /// End-of-speech threshold the weights were made for
+    /// (`default_eos_threshold`; -1.0 when absent).
+    pub default_eos_threshold: f32,
+}
+
+/// Fallbacks for weight files written before the keys existed (v1).
+pub const V1_DEFAULT_CFG: f32 = 2.0;
+pub const V1_DEFAULT_EOS_THRESHOLD: f32 = -1.0;
+
+fn meta_f32(meta: &std::collections::HashMap<String, String>, key: &str, fallback: f32) -> Result<f32> {
+    match meta.get(key) {
+        Some(s) => {
+            let v: f32 = s
+                .trim()
+                .parse()
+                .map_err(|e| Error::Format(format!("{key} {s:?}: {e}")))?;
+            if !v.is_finite() {
+                return Err(Error::Format(format!("{key} {s:?} must be finite")));
+            }
+            Ok(v)
+        }
+        None => Ok(fallback),
+    }
+}
+
+/// The sampling defaults a weight file declares: `(default_cfg,
+/// default_eos_threshold)`, with the v1 fallbacks for missing keys.
+pub fn sampling_defaults(meta: &std::collections::HashMap<String, String>) -> Result<(f32, f32)> {
+    let cfg = meta_f32(meta, "default_cfg", V1_DEFAULT_CFG)?;
+    if cfg <= 0.0 {
+        return Err(Error::Format(format!("default_cfg {cfg} must be > 0")));
+    }
+    let eos = meta_f32(meta, "default_eos_threshold", V1_DEFAULT_EOS_THRESHOLD)?;
+    Ok((cfg, eos))
 }
 
 fn meta_str<'a>(st: &'a SafeTensors, key: &str) -> Result<&'a str> {
@@ -146,11 +185,14 @@ impl ModelConfig {
                 .map_err(|e| Error::Format(format!("output_delay {s:?}: {e}")))?,
             None => 720,
         };
+        let (default_cfg, default_eos_threshold) = sampling_defaults(st.metadata())?;
         let cfg = ModelConfig {
             lm,
             decoder,
             sample_rate,
             output_delay,
+            default_cfg,
+            default_eos_threshold,
         };
         cfg.validate()?;
         Ok(cfg)
@@ -252,3 +294,33 @@ fn d1e_6() -> f64 { 1e-6 }
 fn dm4() -> f64 { -4.0 }
 fn dm12() -> f64 { -12.0 }
 fn dln100() -> f64 { 4.605_170_185_988_092 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn meta(pairs: &[(&str, &str)]) -> HashMap<String, String> {
+        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn sampling_defaults_fall_back_to_v1_values() {
+        assert_eq!(sampling_defaults(&meta(&[])).unwrap(), (2.0, -1.0));
+    }
+
+    #[test]
+    fn sampling_defaults_read_the_keys() {
+        let m = meta(&[("default_cfg", "1"), ("default_eos_threshold", "-4.0")]);
+        assert_eq!(sampling_defaults(&m).unwrap(), (1.0, -4.0));
+        let m = meta(&[("default_cfg", " 1.5 ")]);
+        assert_eq!(sampling_defaults(&m).unwrap(), (1.5, -1.0));
+    }
+
+    #[test]
+    fn sampling_defaults_reject_bad_values() {
+        for bad in [&[("default_cfg", "0")][..], &[("default_cfg", "-2")], &[("default_cfg", "nan")], &[("default_cfg", "two")], &[("default_eos_threshold", "inf")]] {
+            assert!(sampling_defaults(&meta(bad)).is_err(), "{bad:?}");
+        }
+    }
+}

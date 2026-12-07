@@ -37,7 +37,8 @@ samples; a prepared voice makes the prime pass cost only the text rows, and a re
 `linnet_synthesize` returns. Every fallible function returns `LINNET_OK` (0) or a negative `LINNET_ERR_*` code;
 `linnet_last_error()` has the message.
 
-Parameters (`linnet_params`, pass NULL for defaults): `temp` 0.3, `cfg` 2.0, `eos_threshold` -1.0,
+Parameters (`linnet_params`, pass NULL for defaults): `temp` 0.3, `cfg` and `eos_threshold` from the weight file
+(`linnet_default_params()` returns them; 2.0 / -1.0 for the v1 weights; NAN in the struct also means "the weights' value"),
 `max_frames` 300 (24 s), `seed` 0. The same seed and parameters always give the same audio.
 
 ## Link
@@ -48,6 +49,7 @@ cc -O2 -Iinclude examples/synth.c lib/liblinnet_tts.a -lpthread -ldl -lm -o synt
 cc -O2 -Iinclude examples/stream.c -Llib -llinnet_tts -Wl,-rpath,'$ORIGIN/lib' -lm -o stream    # streaming example
 ```
 
-Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights").
+Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights"); weight files that declare
+their sampling defaults in the metadata need runtime 0.3.0 or later.
 The code in this archive is Apache-2.0 (see LICENSE), as are the weights, tokenizer and built-in voices of the
 `weights-v1` release; future weights releases state their own license.

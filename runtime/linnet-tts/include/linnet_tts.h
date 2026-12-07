@@ -30,16 +30,22 @@ typedef struct linnet_model linnet_model;
 typedef struct linnet_voice linnet_voice;
 typedef struct linnet_session linnet_session;
 
-/* Sampling parameters. Pass NULL for the defaults:
- * temp 0.3, cfg 2.0, eos_threshold -1.0, max_frames 300, seed 0. */
+/* Sampling parameters. Pass NULL for the defaults: temp 0.3, max_frames 300,
+ * seed 0, and the cfg / eos_threshold the weight file declares (2.0 / -1.0 for
+ * the v1 weights, 1.0 / -1.0 for weights with guidance baked in). In a struct
+ * you fill yourself, NAN in cfg or eos_threshold also means "the model's
+ * default"; linnet_default_params() gives the resolved values. Any other
+ * non-finite value (inf) is rejected when the session is created. */
 typedef struct linnet_params {
   float temp;          /* variance of the flow start noise; 0 = deterministic */
-  float cfg;           /* classifier-free guidance weight; 1 = off */
-  float eos_threshold; /* stop when the end-of-speech logit exceeds this */
+  float cfg;           /* classifier-free guidance weight; 1 = off (one trunk pass); NAN = model default */
+  float eos_threshold; /* stop when the end-of-speech logit exceeds this; NAN = model default */
   uint32_t max_frames; /* upper bound on LM steps (80 ms each), at least 1 */
   uint64_t seed;       /* noise generator seed */
 } linnet_params;
 
+/* Defaults of a loaded model (see linnet_params). */
+void linnet_default_params(const linnet_model *model, linnet_params *out);
 /* Static version string; do not free. */
 const char *linnet_version(void);
 /* Message of the most recent error on the calling thread; do not free. */

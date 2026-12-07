@@ -36,7 +36,7 @@ VERIFY=0
 TEXT="The quick brown fox jumps over the lazy dog."
 SEED=0
 TEMP=0.3
-CFG=2.0
+CFG=""   # default: the value the weight file declares (default_cfg; 2.0 when absent)
 THREADS=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -84,7 +84,7 @@ chmod 644 "$DEST"/*.safetensors "$DEST/tokenizer.model" "$DEST"/voices/*.npy
 
 # Validate the files and write SHA256SUMS + MANIFEST.json.
 python3 - "$DEST" "$NAME" "$VERSION" <<'PY'
-import ast, hashlib, json, os, struct, sys
+import ast, hashlib, json, os, struct, sys, math
 from datetime import date
 
 dest, name, version = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -119,6 +119,17 @@ def safetensors_header(path):
     for key in ("sample_rate", "lm_step", "lm_ema", "output_delay", "lm_config", "decoder_config"):
         if key not in meta:
             fail(f"{path}: __metadata__ lacks {key}")
+    if int(version) >= 2:
+        # From weights-v2 on the file declares its sampling defaults (read by runtime 0.3.0+).
+        for key in ("default_cfg", "default_eos_threshold"):
+            if key not in meta:
+                fail(f"{path}: __metadata__ lacks {key} (required from weights-v2 on)")
+        try:
+            cfg, eos = float(meta["default_cfg"]), float(meta["default_eos_threshold"])
+        except (TypeError, ValueError):
+            fail(f"{path}: default_cfg / default_eos_threshold are not numbers")
+        if not (math.isfinite(cfg) and cfg > 0 and math.isfinite(eos)):
+            fail(f"{path}: default_cfg must be finite and > 0, default_eos_threshold finite; got {cfg!r} / {eos!r}")
     # Every tensor's byte range must lie inside the data section and match dtype x shape.
     size = os.path.getsize(path) - 8 - n
     width = {"F16": 2, "BF16": 2, "F32": 4, "F64": 8, "I8": 1, "U8": 1, "I16": 2, "I32": 4, "I64": 8}
@@ -235,6 +246,17 @@ if [ "$VERIFY" = 1 ]; then
   VOICE="voices/$(basename "${voice_files[0]}")"
   TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
+  if [ -z "$CFG" ]; then
+    CFG="$(python3 - "$DEST/$NAME.fp16.safetensors" <<'PY'
+import json, struct, sys
+with open(sys.argv[1], "rb") as f:
+    n = struct.unpack("<Q", f.read(8))[0]
+    meta = json.loads(f.read(n).decode("utf-8")).get("__metadata__") or {}
+print(meta.get("default_cfg", "2.0"))
+PY
+)"
+    echo "cfg $CFG (the weights' default)"
+  fi
   "$SYNTH" "$DEST/$NAME.fp16.safetensors" "$DEST/tokenizer.model" "$DEST/$VOICE" "$TEXT" "$TMP/ref.wav" \
     "$TEMP" "$CFG" "$SEED" "$THREADS"
   MD5="$(md5sum "$TMP/ref.wav" | cut -d' ' -f1)"

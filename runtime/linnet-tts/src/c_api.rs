@@ -141,6 +141,23 @@ unsafe fn params_or_default(p: *const linnet_params, model: &Linnet) -> SynthPar
     }
 }
 
+/// Fill `out` with the defaults of `model`: temp 0.3, max_frames 300,
+/// seed 0, and the `cfg` / `eos_threshold` its weight file declares.
+#[no_mangle]
+pub unsafe extern "C" fn linnet_default_params(model: *const linnet_model, out: *mut linnet_params) {
+    if model.is_null() || out.is_null() {
+        return;
+    }
+    let p = (*model).inner.default_params();
+    *out = linnet_params {
+        temp: p.temp,
+        cfg: p.cfg,
+        eos_threshold: p.eos_threshold,
+        max_frames: p.max_frames as u32,
+        seed: p.seed,
+    };
+}
+
 /// Version string of the library (static, do not free).
 #[no_mangle]
 pub extern "C" fn linnet_version() -> *const c_char {
