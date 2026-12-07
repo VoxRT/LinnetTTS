@@ -1,5 +1,6 @@
 """Tests of the installed `linnet_tts` wheel against the local model assets."""
 
+import math
 import os
 import pathlib
 import time
@@ -192,12 +193,17 @@ def test_perf_report(model, voice):
 
 
 def test_defaults_follow_the_weights(model, voice):
-    # The v1 weights carry no default_cfg / default_eos_threshold: 2.0 / -1.0, and omitting the
-    # arguments gives the same audio as spelling those values out.
-    assert (model.default_cfg, model.default_eos_threshold) == (2.0, -1.0)
+    # Omitting cfg / eos_threshold gives the same audio as spelling the weights' declared values
+    # out (2.0 / -1.0 for the v1 weights, which carry no default_cfg / default_eos_threshold).
+    d_cfg, d_eos = model.default_cfg, model.default_eos_threshold
+    assert math.isfinite(d_cfg) and d_cfg > 0 and math.isfinite(d_eos)
+    if "v2" not in os.environ["LINNET_WEIGHTS"]:
+        assert (d_cfg, d_eos) == (2.0, -1.0)
     text = "Defaults come from the weights."
     implicit = model.synthesize(text, voice, temp=0.3, seed=11, max_frames=6)
-    explicit = model.synthesize(text, voice, temp=0.3, cfg=2.0, eos_threshold=-1.0, seed=11, max_frames=6)
-    assert implicit == explicit
+    explicit = model.synthesize(text, voice, temp=0.3, cfg=d_cfg, eos_threshold=d_eos, seed=11, max_frames=6)
+    assert np.array_equal(implicit, explicit)
+    other = model.synthesize(text, voice, temp=0.3, cfg=2.0 if d_cfg == 1.0 else 1.0, seed=11, max_frames=6)
+    assert not np.array_equal(implicit, other)
     with pytest.raises(ValueError):
         model.synthesize(text, voice, cfg=float("inf"), max_frames=2)
