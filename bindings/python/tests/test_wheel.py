@@ -194,11 +194,10 @@ def test_perf_report(model, voice):
 
 def test_defaults_follow_the_weights(model, voice):
     # Omitting cfg / eos_threshold gives the same audio as spelling the weights' declared values
-    # out (2.0 / -1.0 for the v1 weights, which carry no default_cfg / default_eos_threshold).
+    # out (2.0 / -1.0 for weights without default_cfg / default_eos_threshold, asserted by the
+    # runtime's golden test for the v1 weights).
     d_cfg, d_eos = model.default_cfg, model.default_eos_threshold
     assert math.isfinite(d_cfg) and d_cfg > 0 and math.isfinite(d_eos)
-    if "v2" not in os.environ["LINNET_WEIGHTS"]:
-        assert (d_cfg, d_eos) == (2.0, -1.0)
     text = "Defaults come from the weights."
     implicit = model.synthesize(text, voice, temp=0.3, seed=11, max_frames=6)
     explicit = model.synthesize(text, voice, temp=0.3, cfg=d_cfg, eos_threshold=d_eos, seed=11, max_frames=6)

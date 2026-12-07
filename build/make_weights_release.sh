@@ -84,7 +84,7 @@ chmod 644 "$DEST"/*.safetensors "$DEST/tokenizer.model" "$DEST"/voices/*.npy
 
 # Validate the files and write SHA256SUMS + MANIFEST.json.
 python3 - "$DEST" "$NAME" "$VERSION" <<'PY'
-import ast, hashlib, json, os, struct, sys
+import ast, hashlib, json, os, struct, sys, math
 from datetime import date
 
 dest, name, version = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -124,8 +124,12 @@ def safetensors_header(path):
         for key in ("default_cfg", "default_eos_threshold"):
             if key not in meta:
                 fail(f"{path}: __metadata__ lacks {key} (required from weights-v2 on)")
-        if not float(meta["default_cfg"]) > 0:
-            fail(f"{path}: default_cfg must be > 0, got {meta['default_cfg']!r}")
+        try:
+            cfg, eos = float(meta["default_cfg"]), float(meta["default_eos_threshold"])
+        except ValueError:
+            fail(f"{path}: default_cfg / default_eos_threshold are not numbers")
+        if not (math.isfinite(cfg) and cfg > 0 and math.isfinite(eos)):
+            fail(f"{path}: default_cfg must be finite and > 0, default_eos_threshold finite; got {cfg!r} / {eos!r}")
     # Every tensor's byte range must lie inside the data section and match dtype x shape.
     size = os.path.getsize(path) - 8 - n
     width = {"F16": 2, "BF16": 2, "F32": 4, "F64": 8, "I8": 1, "U8": 1, "I16": 2, "I32": 4, "I64": 8}
