@@ -1,0 +1,43 @@
+name: Feature request
+description: A change to the runtime, a binding, the tools or the docs
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        What this repository can take: runtime and kernel work, bindings and platform ports, tools, examples and documentation.
+        What it cannot: the voice encoder (not published; voices are made in VoxRT Studio), new languages or retrained weights
+        (weights are released by VoxRT as `weights-vN`), and voices of real people. See CONTRIBUTING.md.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Rust runtime / kernels / C API
+        - Python (wheel or PyTorch package)
+        - Android
+        - iOS
+        - Linux C library
+        - New platform or binding
+        - Tools / build / packaging
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What you would like to see, with the API or behavior you have in mind. If you are willing to implement it, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

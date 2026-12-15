@@ -1,0 +1,83 @@
+name: Bug report
+description: Something in the runtime, a binding or the PyTorch package behaves wrongly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The fields below are what we need to reproduce it; a report we cannot reproduce usually stalls.
+        For usage questions use Discussions; for a voice of your own use VoxRT Studio (links on the "New issue" page).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Rust runtime (linnet-tts / linnet-ops crates, C API)
+        - Python wheel (linnet-tts)
+        - PyTorch reference package (linnet_tts_torch)
+        - Android (AAR)
+        - iOS (Swift package, xcframework)
+        - Linux C library
+        - Build scripts or tools/
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LinnetTTS version
+      description: Release tag, wheel/AAR/package version, or commit hash if built from source.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: weights
+    attributes:
+      label: Weights
+      options:
+        - weights-v2 (linnet-en-35m, default_cfg 1.0)
+        - weights-v1 (linnet-en-35m)
+        - Other / converted myself (say which in the description)
+        - Not applicable
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS and version, CPU or device model, and the host language/toolchain if relevant.
+      placeholder: "Android 14, Pixel 7a, Kotlin; or Ubuntu 24.04 x86_64, Python 3.12"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you got, and what you expected instead. Include the text you synthesized if the problem depends on it.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code or command that shows the problem. Which voice (built-in linnet-en-f1 / linnet-en-m1 or a custom voice file), and the cfg, temp, eos_threshold and seed (or the torch generator seed for the PyTorch package) if you set them.
+      render: shell
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      render: text
+  - type: textarea
+    id: audio
+    attributes:
+      label: Audio (optional)
+      description: For audible problems (glitches, cut-offs, wrong pronunciation), attach the WAV as a zip or link to it, with the exact text and parameters that produced it.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and Discussions.
+          required: true
+        - label: The problem reproduces on the latest release (or I said which version I am pinned to and why).
+          required: false
