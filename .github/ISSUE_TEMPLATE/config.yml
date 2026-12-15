@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Custom voice (cloning from a recording or described voice)
+    url: https://app.voxrt.com/signup?product=linnet
+    about: Voices are made in VoxRT Studio; the voice encoder is not part of this repository. Issues asking for the encoder or for a voice will be closed with this link.
+  - name: Brand voices, other languages, licensing
+    url: https://voxrt.com/try
+    about: Commercial and project-specific questions go to VoxRT directly, not to the issue tracker.
+  - name: Questions and ideas
+    url: https://github.com/VoxRT/LinnetTTS/discussions
+    about: Usage questions, integration help and open-ended ideas belong in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/VoxRT/LinnetTTS/blob/main/SECURITY.md
+    about: Please do not open a public issue for a vulnerability. SECURITY.md explains how to report one privately.

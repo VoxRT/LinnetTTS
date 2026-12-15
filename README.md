@@ -130,7 +130,8 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
    environment variables redirect the tests to one file each or to a whole directory:
 
    - `LINNET_WEIGHTS` — fp32 weights for the Rust golden tests (default `local/linnet-en-35m.safetensors`) and, with
-     `LINNET_TOKENIZER`, for `tests/test_ref_goldens.py` (no default)
+     `LINNET_TOKENIZER`, for `tests/test_ref_goldens.py` (no default; the `ref` vectors were recorded with the `weights-v1` LM,
+     so point it at the v1 fp32 file, not the v2 file in `local/`)
    - `LINNET_WEIGHTS_FP16` — fp16 weights for the Rust golden tests (default `local/linnet-en-35m.fp16.safetensors`)
    - `LINNET_TOKENIZER` — SentencePiece model (default `local/tokenizer.model`)
    - `LINNET_VOICE` — voice file for the Rust golden tests (default `local/voices/linnet-en-f1.npy`)
@@ -138,9 +139,9 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    `cd runtime && cargo test --release` runs the Rust suite including the golden comparison against `tests/goldens/`
    (a missing input skips a golden test; `cargo test -- --nocapture` shows the `SKIPPED` line);
-   `pytest bindings/python/tests` tests the installed wheel; `LINNET_WEIGHTS=local/linnet-en-35m.safetensors
+   `pytest bindings/python/tests` tests the installed wheel; `LINNET_WEIGHTS=<weights-v1>/linnet-en-35m.safetensors
    LINNET_TOKENIZER=local/tokenizer.model pytest tests/test_ref_goldens.py` checks the PyTorch package against
-   `tests/goldens/ref`; `python tools/make_goldens.py --weights local/linnet-en-35m.safetensors --tokenizer
+   `tests/goldens/ref` (recorded with the v1 LM; `tests/goldens/ref/README.md`); `python tools/make_goldens.py --weights local/linnet-en-35m.safetensors --tokenizer
    local/tokenizer.model --voice local/voices/linnet-en-f1.npy` regenerates `tests/goldens/{hello,meeting}`.
 
 ## Examples
