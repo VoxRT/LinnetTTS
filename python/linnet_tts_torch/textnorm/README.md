@@ -54,7 +54,8 @@ text ─► sanitizer ─► tokenizer ─► span finder ─► range combinato
    both years; a date and a bare number make an ordinal day.
 5. **Verbalizer** (`lang/<code>/`) — turns each record into words. One method per record type;
    the signatures are in `lang/base.py`. Default implementations exist for `score`,
-   `fraction_glyph`, `symbol`, `electronic` and `number_chain`; everything else is abstract.
+   `fraction_glyph`/`fraction_words`, `symbol`, `electronic` and `number_chain`; everything
+   else is abstract.
 6. **Reassembly** (`reassembly.py`) — splices the rendered spans back between the untouched
    text, inserts a space where a letter block meets a word that came from digits, restores a
    sentence-final dot that a span consumed (`15.12.` at the end of a sentence), capitalizes a
@@ -94,8 +95,8 @@ chunks of the input line after the span, leading spaces removed (`""` at the end
 Abstract: `cardinal`, `ordinal`, `decimal`, `year`, `digits`, `percent`, `money`, `measure`,
 `date`, `time`, `identifier`, `with_suffix`, `range_join(left_str, right_str, rec, ctx)`. Defaults
 parameterised by the lexicon (`connectives`, `telephone_country_code`): `score`, `telephone`,
-`country_code`, `version`, `digit_block`, `sign_prefix`, `fraction_glyph`, `symbol`,
-`electronic`, `number_chain`. Both constructors are `(patterns, lexicon)`. Each method takes
+`country_code`, `version`, `digit_block`, `sign_prefix`, `fraction_glyph`, `fraction_words`,
+`symbol`, `electronic`, `number_chain`. Both constructors are `(patterns, lexicon)`. Each method takes
 `(record, ctx: SpanContext)` and returns a string with no digits. `SpanContext` gives the left
 words, the right text, whether the span starts a line and whether the record is the right end of
 a range.

@@ -101,6 +101,10 @@
       [
         "between",
         "and"
+      ],
+      [
+        "Between",
+        "and"
       ]
     ]
   },

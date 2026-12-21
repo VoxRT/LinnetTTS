@@ -7,7 +7,8 @@ this module so that the runtime port can copy them verbatim. Passes, in order:
 2. HTML tags removed (``<b>``, ``</p>``, ``<br/>``);
 3. HTML entities decoded (``&amp;``, ``&#8217;``, ``&#x2019;``);
 4. markdown links/images reduced to their text (``[text](url)`` -> ``text``);
-5. markdown line markers removed at line starts (``# ``, ``- ``, ``* ``, ``> ``);
+5. markdown line markers removed at line starts (``# ``, ``- ``, ``* ``, ``> ``; a marker alone
+   on its line too, and a Unicode hyphen of the character map counts as ``-``);
 6. emphasis markers and back-ticks removed (``**``, ``__``, word-boundary ``*``/``_``);
 7. character map: composition of combining sequences (explicit table, no NFC), digits of other
    scripts -> ASCII, typographic apostrophes -> ``'``, ellipsis -> ``...``, Unicode hyphens ->
@@ -323,10 +324,12 @@ def _strip_one_line_marker(line: str) -> str:
         j = 0
         while j < len(rest) and rest[j] == "#" and j < 6:
             j += 1
-        if j < len(rest) and rest[j] == " ":
+        # ``# text`` or a heading marker alone on its line (``#`` followed by a line break)
+        if j == len(rest) or rest[j] == " ":
             return lead + rest[j + 1:]
         return line
-    if len(rest) >= 2 and rest[0] in _LINE_MARKERS and rest[1] == " ":
+    marker = _CHAR_MAP.get(rest[0], rest[0]) if rest else ""
+    if marker in _LINE_MARKERS and (len(rest) == 1 or rest[1] == " "):
         return lead + rest[2:]
     return line
 

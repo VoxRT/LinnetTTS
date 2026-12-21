@@ -5,8 +5,9 @@ input and on a small seeded fuzz set:
 2. non-empty output for an input that contains a letter or a digit;
 3. idempotence: ``N(N(x)) == N(x)``;
 4. sentence-final punctuation of the input is preserved;
-5. near-linear time: under 50 ms per kilobyte of input, and a hard bound on inputs that used to
-   trigger quadratic paths.
+5. near-linear time: under ``MAX_MS_PER_KB`` per kilobyte of input, and no super-linear growth
+   on inputs that used to trigger quadratic paths (10 kB must take less than 2.5 times the time
+   of 5 kB; a quadratic path shows a ratio near 4).
 
 Plus the public API contract (version string, language list, unknown language).
 """
@@ -41,20 +42,25 @@ _FUZZ_TOKENS = [
 _FUZZ_SEPARATORS = [" "] * 8 + ["", ", ", ". ", "\n"]
 _FUZZ_FINALS = ["", ".", "!", "?", "...", " "]
 
-# Inputs that used to take quadratic time (review round 1/2). Each must normalize in well under
-# the hard bound below on any current machine.
+# Shapes that used to take quadratic time (review rounds 1/2), as (repeated unit, tail). Each is
+# built at the two sizes below and timed; the scaling check is machine independent.
 PATHOLOGICAL_INPUTS = {
-    "space_row": "5 " * 5000,
-    "comma_row": "1," * 5000,
-    "ones_row": "1 " * 5000,
-    "hyphen_row": "1 - " * 2500 + "1",
-    "plus_row": "1 + " * 2500 + "1",
-    "dot_row": "5. " * 1700,
-    "enum_lines": "1. a\n" * 2000,
-    "letter_digit_lines": "x 5\n" * 3000,
-    "leading_space_row": " 5" * 5000,
+    "space_row": ("5 ", ""),
+    "comma_row": ("1,", ""),
+    "ones_row": ("1 ", ""),
+    "hyphen_row": ("1 - ", "1"),
+    "plus_row": ("1 + ", "1"),
+    "dot_row": ("5. ", ""),
+    "enum_lines": ("1. a\n", ""),
+    "letter_digit_lines": ("x 5\n", ""),
+    "leading_space_row": (" 5", ""),
 }
-HARD_BOUND_SECONDS = 0.100
+# One slope for both timing tests: the golden mix must stay under it per kilobyte, and the larger
+# pathological input under ``PATHOLOGICAL_KB[1] * MAX_MS_PER_KB`` (400 ms) as a loose absolute cap.
+MAX_MS_PER_KB = 40
+PATHOLOGICAL_KB = (5, 10)
+SCALING_RATIO_BOUND = 2.5
+TIMING_REPEATS = 3
 
 
 def _fuzz_inputs(seed: int = 1234, count: int = 120) -> list[str]:
@@ -77,6 +83,22 @@ def _inputs(lang: str) -> list[str]:
 
 def _has_digit(text: str) -> bool:
     return any("0" <= ch <= "9" for ch in text)
+
+
+def _pathological_text(unit: str, tail: str, kb: int) -> str:
+    count = kb * 1024 // len(unit.encode("utf-8"))
+    return unit * count + tail
+
+
+def _best_seconds(norm: Normalizer, text: str) -> tuple[float, str]:
+    """Best of ``TIMING_REPEATS`` wall-clock runs after one warm-up, with the output."""
+    out = norm.normalize(text)
+    best = float("inf")
+    for _ in range(TIMING_REPEATS):
+        t0 = time.perf_counter()
+        norm.normalize(text)
+        best = min(best, time.perf_counter() - t0)
+    return best, out
 
 
 def _has_letter_or_digit(text: str) -> bool:
@@ -150,26 +172,23 @@ def test_linear_time(lang: str) -> None:
     text = chunk
     while len(text.encode("utf-8")) < 8192:
         text += " " + chunk
-    norm.normalize(text)  # warm-up
     size_kb = len(text.encode("utf-8")) / 1024
-    best = float("inf")
-    for _ in range(3):
-        t0 = time.perf_counter()
-        norm.normalize(text)
-        best = min(best, time.perf_counter() - t0)
-    assert best / size_kb < 0.050, f"{best / size_kb * 1000:.1f} ms per kB"
+    best, _ = _best_seconds(norm, text)
+    assert best * 1000 / size_kb < MAX_MS_PER_KB, f"{best / size_kb * 1000:.1f} ms per kB"
 
 
 @pytest.mark.parametrize("name", sorted(PATHOLOGICAL_INPUTS))
 @pytest.mark.parametrize("lang", available_languages())
 def test_pathological_inputs_stay_fast(lang: str, name: str) -> None:
     norm = Normalizer(lang)
-    text = PATHOLOGICAL_INPUTS[name]
-    norm.normalize(text)  # warm-up
-    best = float("inf")
-    for _ in range(3):
-        t0 = time.perf_counter()
-        out = norm.normalize(text)
-        best = min(best, time.perf_counter() - t0)
-    assert not _has_digit(out), name
-    assert best < HARD_BOUND_SECONDS, f"{name}: {best * 1000:.0f} ms"
+    unit, tail = PATHOLOGICAL_INPUTS[name]
+    seconds: list[float] = []
+    for kb in PATHOLOGICAL_KB:
+        best, out = _best_seconds(norm, _pathological_text(unit, tail, kb))
+        assert not _has_digit(out), (name, kb)
+        seconds.append(best)
+    small, large = seconds
+    ratio = large / small if small > 0 else 1.0
+    assert ratio < SCALING_RATIO_BOUND, f"{name}: {small * 1000:.0f} ms -> {large * 1000:.0f} ms (x{ratio:.2f})"
+    cap_ms = PATHOLOGICAL_KB[1] * MAX_MS_PER_KB
+    assert large * 1000 < cap_ms, f"{name}: {large * 1000:.0f} ms for {PATHOLOGICAL_KB[1]} kB"

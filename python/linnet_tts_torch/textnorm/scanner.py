@@ -30,7 +30,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, replace
 
 from .classes import (
-    CASE_NONE,
+    AMPM_VALUES,
     CLS_DATE,
     CLS_MEASURE,
     CLS_MONEY,
@@ -271,8 +271,8 @@ class SpanFinder:
         # meridiem surface -> "am" | "pm" (the spoken form is the verbalizer's business)
         self.ampm: dict[str, str] = {}
         for surface, value in lx.get("ampm", {}).items():
-            if value not in ("am", "pm"):
-                raise ValueError(f"lexicon.ampm[{surface!r}] must be 'am' or 'pm', got {value!r}")
+            if value not in AMPM_VALUES:
+                raise ValueError(f"lexicon.ampm[{surface!r}] must be one of {sorted(AMPM_VALUES)}, got {value!r}")
             self.ampm[surface] = value
         self.ampm_max_tokens = 4
         self.ampm_prefixes = _prefixes(self.ampm)
@@ -325,6 +325,8 @@ class SpanFinder:
             self.scales[surface] = (int(entry["exp"]), bool(entry.get("standalone", False)))
         self.scale_prefixes = _prefixes(self.scales)
         self.symbols: dict[str, str] = dict(lx.get("symbols", {}))
+        # glyphs with any entry in ``symbols`` (context suffix stripped): spoken when stand-alone
+        self.symbol_glyphs: frozenset[str] = frozenset(key.split("_", 1)[0] for key in self.symbols)
         self.non_year_left = frozenset(fold(w) for w in lx.get("non_year_left", ()))
         self.non_year_right = frozenset(fold(w) for w in lx.get("non_year_right", ()))
         self.digits_triggers = frozenset(fold(w) for w in lx.get("digits_triggers_left", ()))
@@ -782,10 +784,11 @@ class _Pass:
         if prev is not None and not (prev.kind == SPACE or (prev.kind == PUNCT and prev.text in OPENING_PUNCT)):
             # Inside a run the address may start right after a token another span has taken:
             # after a digit (``20www.x``, ``20https://x``, ``123456&www.x``) anything goes; after
-            # a letter only a glued glyph before a host prefix (``May&www.x``), since the host
-            # prefix itself is never preceded by a letter (``awww.x`` is a word).
-            glued_prefix = self._next_www[i] == i + 1 and t.kind == PUNCT
-            if not (prev.kind == DIGIT or glued_prefix):
+            # a letter only at a punctuation token (``May&www.x``, ``2 pound.4://``,
+            # ``8 Jahr:s://``), since a host prefix itself is never preceded by a letter
+            # (``awww.x`` is a word). Starting here keeps the output a fixed point: the second
+            # pass would otherwise see the whole run as an address.
+            if not (prev.kind == DIGIT or t.kind == PUNCT):
                 return None
         end = self._run_end[i]
         if end - i < 2:
@@ -912,7 +915,7 @@ class _Pass:
         floor = i - LEFT_WINDOW
         while k >= 0 and k >= floor and words < max_words:
             t = self.tokens[k]
-            if t.kind == SPACE or (t.kind == PUNCT and t.text in ".:,;-–\"“”„'()"):
+            if t.kind == SPACE or (t.kind == PUNCT and (t.text in _LEFT_SKIP or t.text == ".")):
                 k -= 1
                 continue
             if t.kind == LETTER:
@@ -1441,16 +1444,37 @@ class _Pass:
 
     def _match_fraction_glyph(self, i: int) -> _Match | None:
         if self._is_punct(i) and self.tokens[i].text in FRACTION_GLYPHS:
-            return _Match(i + 1, FractionGlyph(self.tokens[i].text))
+            return self._glyph_match(i, None)
         return None
+
+    def _glyph_match(self, g: int, whole: Num | None) -> _Match:
+        """The fraction glyph at token ``g`` (``whole`` is the number glued before it, if any)
+        with an optional unit after it, attached or spaced, under the MEASURE rules
+        (``2½ km``, ``½ km``, ``2½h``)."""
+        glyph = self.tokens[g].text
+        end = g + 1
+        unit = ""
+        glue = " "
+        if self._is_space(end):
+            u = self._unit_at(end + 1)
+            if u is not None and u[0] not in self.cfg.units_attached_only:
+                unit, end = u
+        else:
+            u = self._unit_at(end)
+            if u is not None and u[0] not in self.cfg.units_spaced_only:
+                unit, end = u
+                glue = ""
+        return _Match(end, FractionGlyph(glyph, whole, unit, glue), consumed_dot=unit.endswith("."))
 
     # ------------------------------------------------------------------ number stage
 
     def _letter_chain(self, k: int) -> tuple[str, int]:
-        """Letters at ``k`` followed by any ``-letters``/``-digits`` continuation."""
+        """Letters at ``k`` followed by any ``-letters`` continuation. The chain stops before a
+        ``-digit`` step: ``1990s-2000s``, ``5kg-10kg`` and ``3-in-1`` leave the second number to
+        its own span (the RANGE pass or the reassembly joins them)."""
         text = self.tokens[k].text
         end = k + 1
-        while self._is_punct(end, "-") and (self._is_letter(end + 1) or self._is_digit(end + 1)):
+        while self._is_punct(end, "-") and self._is_letter(end + 1):
             text += "-" + self.tokens[end + 1].text
             end += 2
         return text, end
@@ -1484,7 +1508,7 @@ class _Pass:
 
         # fraction glyph glued to the number: 2 1/2 written as a glyph
         if self._is_punct(j) and self.tokens[j].text in FRACTION_GLYPHS:
-            return _Match(j + 1, FractionGlyph(self.tokens[j].text, whole=num))
+            return self._glyph_match(j, num)
 
         # attached letters (glue "") and hyphen chains (glue "-")
         if self._is_letter(j):
@@ -1609,8 +1633,6 @@ class _Pass:
         for t in self.tokens[chain_start:chain_end]:
             if t.kind == LETTER:
                 parts.append(IdentifierPart("letters", t.text))
-            elif t.kind == DIGIT:
-                parts.append(IdentifierPart("digits", t.text))
             else:
                 parts.append(IdentifierPart("glue", t.text))
         return parts
@@ -1710,10 +1732,14 @@ class _Pass:
         if glyph == "@":
             if self._is_letter(i + 1) or self._is_digit(i + 1):
                 return _Match(i + 1, Symbol("@", ""))
-            # ``@-5``, ``@½``: what follows is spoken too, so the ``@`` must be as well
+            # ``@½``, ``@±0``, ``@−``, ``@%3``, ``@-5``: what follows is spoken (a glyph with a
+            # ``symbols`` entry, a fraction or percent glyph, a sign before a digit), so the
+            # ``@`` must be as well, or the second pass would read it and break idempotence
             nxt = self._tok(i + 1)
-            if nxt is not None and nxt.kind == PUNCT and (
-                    nxt.text in FRACTION_GLYPHS
+            if nxt is not None and nxt.kind == PUNCT and nxt.text != NBSP and (
+                    nxt.text in self.cfg.symbol_glyphs
+                    or nxt.text in FRACTION_GLYPHS
+                    or nxt.text in PERCENT_MARKERS
                     or ((nxt.text in MINUS_SIGNS or nxt.text == PLUS_SIGN) and self._is_digit(i + 2))):
                 return _Match(i + 1, Symbol("@", ""))
             return None

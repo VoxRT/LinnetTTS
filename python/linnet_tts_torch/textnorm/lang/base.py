@@ -80,11 +80,6 @@ class SpanContext:
     def left_word(self, index: int = 0) -> str:
         return self.left[index] if index < len(self.left) else ""
 
-    def right_word(self) -> str:
-        """First whitespace-delimited chunk of ``right`` (may carry punctuation)."""
-        end = self.right.find(" ")
-        return self.right if end < 0 else self.right[:end]
-
 
 @dataclass(frozen=True)
 class DotContext:
@@ -212,9 +207,22 @@ class Verbalizer(ABC):
 
     # -- symbols and the rest ----------------------------------------------------------------
     def fraction_glyph(self, rec: FractionGlyph, ctx: SpanContext) -> str:
-        """``FractionGlyph{glyph, whole}``. Default: ``lexicon["symbols"][glyph]``; with a whole
-        part, the cardinal of ``whole`` + ``lexicon["connectives"]["and"]`` +
-        ``lexicon["fraction_glyph_with_whole"][glyph]`` (falling back to the plain glyph word)."""
+        """``FractionGlyph{glyph, whole, unit, unit_glue}``: :meth:`fraction_words` followed by
+        the unit when one was attached. The value of a glyph fraction is never exactly 1, so the
+        unit takes its plural (``many``) form from ``lexicon["units"][unit]`` in every language
+        (``2½ km`` -> ``two and a half kilometers``, ``½ km`` -> ``one half kilometers``)."""
+        text = self.fraction_words(rec, ctx)
+        if rec.unit:
+            forms = self.lexicon.get("units", {}).get(rec.unit)
+            many = forms[1] if forms else rec.unit
+            text = f"{text} {many}".strip()
+        return text
+
+    def fraction_words(self, rec: FractionGlyph, ctx: SpanContext) -> str:
+        """The fraction itself, unit excluded. Default: ``lexicon["symbols"][glyph]``; with a
+        whole part, the cardinal of ``whole`` + ``lexicon["connectives"]["and"]`` +
+        ``lexicon["fraction_glyph_with_whole"][glyph]`` (falling back to the plain glyph word).
+        A language that glues the parts (``zweieinhalb``) overrides this method only."""
         word = self.lexicon.get("symbols", {}).get(rec.glyph, "")
         if rec.whole is None:
             return word

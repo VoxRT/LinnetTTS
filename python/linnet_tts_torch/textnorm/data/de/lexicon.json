@@ -526,8 +526,8 @@
   },
   "fraction_glyph_with_whole": {
     "½": "einhalb",
-    "¼": "ein Viertel",
-    "¾": "drei Viertel"
+    "¼": "einviertel",
+    "¾": "dreiviertel"
   },
   "connectives": {
     "and": "und",

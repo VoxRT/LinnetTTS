@@ -54,15 +54,15 @@ to be confirmed by the language engineer against the golden vectors.
 | `time.dot_separator_with_suffix` | bool | `15.30 Uhr` is a time when followed by a suffix word (`true` DE) |
 | `time.suffix_words` | list[str] | time suffix words (`Uhr`); EN meridiem markers live in `lexicon.ampm` |
 | `money.price_dash` | bool | `5,-` / `5,–` after a number with a currency is "whole amount" (`true` DE) |
-| `ordinal.suffixes` | list[str] | letter suffixes that make an ordinal (`st nd rd th` EN; empty DE, the dot is the marker) |
+| `ordinal.suffixes` | list[str] | letter suffixes that make an ordinal (`st nd rd th` EN; empty DE, the dot is the marker); matched case-insensitively |
 | `enumerator_min_lines` | int | minimal number of lines starting with `<digits>.` for the dots to be enumerators (`1` EN, `2` DE) |
 | `telephone.shapes` | list[str] | shape grammar: `d` = any digit, a literal digit = itself, `?` = previous element optional, any other character = a literal separator (`"(ddd) ddd-dddd"`, `"0dd ddddddd"`) |
 | `telephone.trigger_min_digits` | int | with a trigger word within two words to the left, any digit run of at least this many digits is TELEPHONE (`3`) |
 | `telephone.min_digits` | int | total digits a shape-less match needs (`7`) |
 | `identifier.allcaps_space_glue` | bool | `ALLCAPS 123` with a space is one identifier (`true` EN: `BMW 320`; `false` DE) |
 | `version.prefixes` | list[str] | glued letters that make `v2`, `V1.0` a VERSION |
-| `range.joiner_words` | list[str] | words that join two numbers into a RANGE (`to`, `bis`) |
-| `range.pair_words` | list[[str, str]] | opener/joiner pairs (`["between", "and"]`, `["zwischen", "und"]`); the opener must stand right before the left number |
+| `range.joiner_words` | list[str] | words that join two numbers into a RANGE (`to`, `bis`); matched exactly |
+| `range.pair_words` | list[[str, str]] | opener/joiner pairs (`["between", "and"]`, `["zwischen", "und"]`); the opener must stand right before the left number; matched exactly, so a capitalised opener is listed as its own pair (`["Between", "and"]`) and several pairs may share a joiner |
 | `electronic.schemes_dropped` | list[str] | URL prefixes removed silently before reading an address |
 | `electronic.host_prefixes` | list[str] | letter blocks that mark an address when followed by `.` and a letter/digit (`www`); matched case-insensitively |
 
@@ -84,17 +84,17 @@ to be confirmed by the language engineer against the golden vectors.
 | `units_attached_only` | list[str] | unit surfaces recognized only glued to the number (`h` EN) |
 | `units_spaced_only` | list[str] | unit surfaces recognized only after a space (`s`, `l`, `g` EN — `5s` is a plural) |
 | `symbols` | dict[str, str] | glyph (optionally with `_<context>`) → spoken form; the core looks up `<glyph>_<context>` first, then `<glyph>`; a glyph with no entry is silent |
-| `fraction_glyph_with_whole` | dict[str, str] | spoken form of a fraction glyph after a whole number (`2½` → `two and a half`); falls back to `symbols` |
+| `fraction_glyph_with_whole` | dict[str, str] | tail of a fraction glyph after a whole number; the default verbalizer joins it with `connectives.and` (`2½` → `two and a half`), the DE verbalizer glues it to the bound cardinal (`einhalb`, `einviertel`, `dreiviertel`: `2¼` → `zweieinviertel`); falls back to `symbols` |
 | `connectives` | dict[str, str] | words the default verbalizer methods use: `and`, `score`, `range`, `range_between`, `dotted` (between version components), `plus`, `minus`; others are language-free |
 | `telephone_country_code` | str | `"digits"` (`+49` → `plus four nine`) or `"cardinal"` (`plus neunundvierzig`): reading of the country code by the default `telephone` method |
-| `coordinators` | list[str] | coordinating words (`und`, `oder`, `bzw.`, `sowie`); the RANGE pass joins a dot-ordinal pair across them (`1. und 2.` → `Erste und zweite.`), and the DE `case_hint` looks through them (`am 15. und 16. Mai`); empty for EN |
+| `coordinators` | list[str] | coordinating words (`und`, `oder`, `bzw.`, `sowie`), matched exactly; the RANGE pass joins a dot-ordinal pair across them (`1. und 2.` → `Erste und zweite.`), and the DE `case_hint` looks through them (`am 15. und 16. Mai`); empty for EN |
 | `electronic` | dict[str, str] | punctuation inside addresses → spoken form (`.` → `dot`); a glyph missing here is dropped |
-| `year_left` | list[str] | words to the left that make a 1000..2999 number a YEAR (`in`, `since`, `Jahr`) |
+| `year_left` | list[str] | words to the left that make a 1000..2999 number a YEAR (`in`, `since`, `Jahr`); matched case-insensitively |
 | `year_right` | list[str] | words to the right that make it a YEAR (`AD`, `n. Chr.`) |
-| `non_year_left` | list[str] | words to the left that cancel YEAR (`No.`, `#`, `Nr.`) |
+| `non_year_left` | list[str] | words to the left that cancel YEAR (`No.`, `#`, `Nr.`); matched case-insensitively |
 | `non_year_right` | list[str] | words to the right that cancel YEAR (`people`, `Leute`) |
-| `digits_triggers_left` | list[str] | words to the left that force digit-by-digit reading (`PIN`, `ZIP`, `PLZ`) |
-| `telephone_triggers` | list[str] | words that announce a telephone number (`Tel`, `phone`, `Handy`) |
+| `digits_triggers_left` | list[str] | words to the left that force digit-by-digit reading (`PIN`, `ZIP`, `PLZ`); matched case-insensitively |
+| `telephone_triggers` | list[str] | words that announce a telephone number (`Tel`, `phone`, `Handy`); matched case-insensitively |
 | `identifier_stoplist` | list[str] | all-caps words that are ordinary words, never identifier prefixes (`A`, `I`, `AN`) |
 | `abbrev_guard` | list[str] | abbreviations whose dot does not end a sentence (`Mr.`, `Dr.`, `z. B.`); used by the default `abbrev_guard` logic of the language module |
 | `abbrev_guard_before_digit` | list[str] | abbreviations that keep their dot only before a number (`No.`, `p.`) *(EN, optional)* |
@@ -118,9 +118,18 @@ Woche` → `seit einer Woche`) and in `year_left`; each list answers a different
 A language may add keys freely; a key the core does not know is ignored. The core never
 requires a key that is listed as optional above (`weekday_abbr`, `abbrev_guard_before_digit`);
 every other core key must be present in every language (an empty list or object is fine), which
-`tests/textnorm/test_regressions.py` checks. Case-insensitive matching anywhere in the normalizer
-uses the simple Latin lower-case table of `tokens.py` (no `ß` → `ss`), so list entries need no
-special folding.
+`tests/textnorm/test_regressions.py` checks.
+
+## Matching convention
+
+Word lists are matched **exactly** (case-sensitive) unless the table above says otherwise: the
+RANGE pass (`range.joiner_words`, `range.pair_words`, `coordinators`) and the DE hook lists
+(`case_en`, `sentence_starters`, `coordinators`, ...) compare the input word as written. Where a
+sentence may start with a list word, the list carries the capitalised variant as its own entry
+(`Between`, `Zwischen`). The lists that are compared case-insensitively say so in their rows
+(`year_left`, `non_year_left`, `non_year_right`, `digits_triggers_left`, `telephone_triggers`,
+`electronic.host_prefixes`, `ordinal.suffixes`); that folding uses the simple Latin lower-case
+table of `tokens.py` (no `ß` → `ss`), so list entries need no special folding.
 
 ## Changing a table
 

@@ -94,17 +94,8 @@ def is_upper_letter(ch: str) -> bool:
     return ch in _TO_LOWER
 
 
-def is_lower_letter(ch: str) -> bool:
-    """A Latin letter that has a distinct upper-case form (``a``, ``ä``, ``š``; not ``ß``)."""
-    return ch in _TO_UPPER
-
-
 def to_lower(ch: str) -> str:
     return _TO_LOWER.get(ch, ch)
-
-
-def to_upper(ch: str) -> str:
-    return _TO_UPPER.get(ch, ch)
 
 
 def fold(text: str) -> str:
@@ -153,20 +144,6 @@ class Token:
     text: str
     start: int  # offset of the first character in the sanitized text
     end: int    # offset one past the last character
-
-    def is_digit(self) -> bool:
-        return self.kind == DIGIT
-
-    def is_letter(self) -> bool:
-        return self.kind == LETTER
-
-    def is_space(self) -> bool:
-        return self.kind == SPACE
-
-    def is_punct(self, text: str | None = None) -> bool:
-        if self.kind != PUNCT:
-            return False
-        return text is None or self.text == text
 
 
 def tokenize(text: str) -> list[Token]:

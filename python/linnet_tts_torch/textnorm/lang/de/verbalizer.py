@@ -303,14 +303,19 @@ class GermanVerbalizer(Verbalizer):
 
     # -- symbols and ranges ------------------------------------------------------------------
 
-    def fraction_glyph(self, rec: FractionGlyph, ctx: SpanContext) -> str:
-        if rec.whole is not None and rec.glyph == "½":
-            whole = self.words.cardinal(self._int(rec.whole), lead_ein=True, final=False)
-            return whole + self.lexicon["symbols"]["½"]
-        if rec.whole is not None:
+    def fraction_words(self, rec: FractionGlyph, ctx: SpanContext) -> str:
+        """``2½`` -> ``zweieinhalb``, ``3¾`` -> ``dreidreiviertel``, ``1¼`` -> ``eineinviertel``:
+        the whole number in its bound form (``ein``, not ``eins``) glued to the tail from
+        ``lexicon["fraction_glyph_with_whole"]``. A lone glyph reads ``lexicon["symbols"]``
+        (``ein Viertel``); a glyph without a glued tail falls back to number + glyph word."""
+        if rec.whole is None:
+            return super().fraction_words(rec, ctx)
+        tail = self.lexicon["fraction_glyph_with_whole"].get(rec.glyph)
+        if tail is None:
             word = self.lexicon["symbols"].get(rec.glyph, "")
             return f"{self._number(rec.whole)} {word}".strip()
-        return super().fraction_glyph(rec, ctx)
+        whole = self.words.cardinal(self._int(rec.whole), lead_ein=True, final=False)
+        return self._sign(rec.whole) + whole + tail
 
     def range_join(self, left: str, right: str, rec: Range, ctx: SpanContext) -> str:
         if rec.joiner == "word":

@@ -12,6 +12,10 @@ Two adjacent numeric spans joined by a dash (attached or spaced) or by a joiner 
   dot after the right number joins the span and is restored by the consumed-dot rule. A
   coordinating word from ``lexicon["coordinators"]`` joins only such pairs.
 
+Joiner words, pair words and coordinators are matched exactly (case-sensitive), like every
+word list of the language hooks; the tables list a capitalised variant where a sentence may
+start with the word (``Between``, ``Zwischen``). See ``data/schema.md``.
+
 A spaced hyphen inside an arithmetic row (``5 - 3 = 2``) was already turned into a minus
 ``Symbol`` by the scanner, so it never reaches this pass.
 """
@@ -25,6 +29,7 @@ from .classes import (
     CASED_RECORDS,
     RANGE_DASHES,
     SUFFIX_DECADE,
+    SUFFIX_PLURAL,
     Cardinal,
     Date,
     Decimal,
@@ -40,9 +45,12 @@ from .classes import (
 )
 from .lang.base import LanguageModule, SpanContext
 from .scanner import Span
-from .tokens import DIGIT, LETTER, PUNCT, SPACE, Token, fold
+from .tokens import DIGIT, LETTER, PUNCT, SPACE, Token
 
 _RANGEABLE = (Cardinal, Year, Ordinal, Decimal, Percent, Money, Measure, Date, Time, Identifier, Suffixed)
+
+# Suffixed ends that may form a range: decades and plurals (``1990s-2000s``, ``80s-90s``).
+_RANGEABLE_SUFFIX_KINDS = frozenset((SUFFIX_DECADE, SUFFIX_PLURAL))
 
 
 def _rangeable_left(rec: object) -> bool:
@@ -51,7 +59,7 @@ def _rangeable_left(rec: object) -> bool:
     if isinstance(rec, Date):
         return rec.year is None
     if isinstance(rec, Suffixed):
-        return rec.suffix.kind == SUFFIX_DECADE
+        return rec.suffix.kind in _RANGEABLE_SUFFIX_KINDS
     return isinstance(rec, _RANGEABLE)
 
 
@@ -59,7 +67,7 @@ def _rangeable_right(rec: object) -> bool:
     if isinstance(rec, Identifier):
         return False
     if isinstance(rec, Suffixed):
-        return rec.suffix.kind == SUFFIX_DECADE
+        return rec.suffix.kind in _RANGEABLE_SUFFIX_KINDS
     return isinstance(rec, _RANGEABLE)
 
 
@@ -111,11 +119,14 @@ def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule)
     Returns a new span list of the same kind in which every merged pair is one span whose
     record is a :class:`Range` (ends already unified, see the module docstring)."""
     range_cfg = lang.patterns.get("range", {})
-    joiner_words = frozenset(fold(w) for w in range_cfg.get("joiner_words", ()))
-    pair_words = [(fold(a), fold(b)) for a, b in range_cfg.get("pair_words", ())]
+    joiner_words = frozenset(range_cfg.get("joiner_words", ()))
+    pair_words = [(a, b) for a, b in range_cfg.get("pair_words", ())]
     openers = frozenset(a for a, _ in pair_words)
-    closers = {b: a for a, b in pair_words}
-    coordinators = frozenset(fold(w) for w in lang.lexicon.get("coordinators", ()))
+    # joiner word -> the openers it closes (several pairs may share a joiner: ``between``/``Between``)
+    closers: dict[str, frozenset[str]] = {}
+    for a, b in pair_words:
+        closers[b] = closers.get(b, frozenset()) | {a}
+    coordinators = frozenset(lang.lexicon.get("coordinators", ()))
 
     out: list[Span] = []
     i = 0
@@ -133,8 +144,8 @@ def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule)
                     # a coordinating word joins dot-ordinal pairs only
                     accept = dot_pair
                     joiner = "word"
-                elif joiner == "word" and fold(joiner_text) in closers and closers[fold(joiner_text)] != opener:
-                    accept = fold(joiner_text) in coordinators and dot_pair
+                elif joiner == "word" and joiner_text in closers and opener not in closers[joiner_text]:
+                    accept = joiner_text in coordinators and dot_pair
                 if accept:
                     left, right = _unify(a.record, b.record)
                     end = b.end
@@ -153,8 +164,8 @@ def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule)
     return out
 
 
-def _joiner_between(tokens: list[Token], a: Span, b: Span, joiner_words: frozenset[str], closers: dict[str, str],
-                    coordinators: frozenset[str]) -> tuple[str, str] | None:
+def _joiner_between(tokens: list[Token], a: Span, b: Span, joiner_words: frozenset[str],
+                    closers: dict[str, frozenset[str]], coordinators: frozenset[str]) -> tuple[str, str] | None:
     """The joiner between two spans: ``("dash", text)``, ``("word", text)`` for a joiner or pair
     word, ``("coord", text)`` for a coordinating word (``und``, ``bzw.``), else None."""
     between = tokens[a.end:b.start]
@@ -167,14 +178,14 @@ def _joiner_between(tokens: list[Token], a: Span, b: Span, joiner_words: frozens
             if mid.kind == PUNCT and mid.text in RANGE_DASHES:
                 return "dash", mid.text
             if mid.kind == LETTER:
-                word = fold(mid.text)
+                word = mid.text
                 if word in joiner_words or word in closers:
-                    return "word", mid.text
+                    return "word", word
                 if word in coordinators:
-                    return "coord", mid.text
+                    return "coord", word
         elif len(inner) == 2 and inner[0].kind == LETTER and inner[1].kind == PUNCT and inner[1].text == ".":
             word = inner[0].text + "."
-            if fold(word) in coordinators:
+            if word in coordinators:
                 return "coord", word
     return None
 
@@ -183,7 +194,7 @@ def _opener_before(tokens: list[Token], a: Span, openers: frozenset[str]) -> str
     k = a.start - 1
     while k >= 0 and tokens[k].kind == SPACE:
         k -= 1
-    if k >= 0 and tokens[k].kind == LETTER and fold(tokens[k].text) in openers:
+    if k >= 0 and tokens[k].kind == LETTER and tokens[k].text in openers:
         return tokens[k].text
     return ""
 

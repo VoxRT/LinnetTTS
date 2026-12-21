@@ -42,9 +42,6 @@ class Num:
         """Exactly the integer 1 (``"1"``, no fraction, no sign, no scale)."""
         return self.digits == "1" and self.frac is None and self.sign == "" and self.scale_exp is None
 
-    def is_integer(self) -> bool:
-        return self.frac is None
-
 
 @dataclass(frozen=True)
 class Suffix:
@@ -102,6 +99,11 @@ DOT_ENUMERATOR = "enumerator"
 GUARD_KEEP_DOT = "keep_dot"
 GUARD_SENTENCE_END = "sentence_end"
 
+# Normalized meridiem values of ``Time.ampm`` (the values of ``lexicon["ampm"]``).
+AMPM_AM = "am"
+AMPM_PM = "pm"
+AMPM_VALUES = frozenset((AMPM_AM, AMPM_PM))
+
 # ---------------------------------------------------------------- span records
 
 
@@ -127,8 +129,15 @@ class Decimal:
 
 @dataclass(frozen=True)
 class FractionGlyph:
-    glyph: str               # one of the FRACTION_GLYPHS
-    whole: Num | None = None  # ``2`` in ``2 1/2`` written with a glyph
+    """``glyph`` is one of the FRACTION_GLYPHS; ``whole`` is the ``2`` of ``2½`` (None for a lone
+    glyph). ``unit`` is a ``lexicon["units"]`` key when a unit follows the glyph (``2½ km``,
+    ``½ cup`` is not: ``cup`` is a plain word), ``""`` otherwise; ``unit_glue`` is ``""`` for an
+    attached unit and ``" "`` for a spaced one."""
+
+    glyph: str
+    whole: Num | None = None
+    unit: str = ""
+    unit_glue: str = " "
 
 
 @dataclass(frozen=True)
@@ -178,7 +187,7 @@ class Date:
 class Time:
     """``hour``/``minute``/``second`` are digit strings as written (``"08"``, ``"05"``).
 
-    ``ampm`` is ``"am"``/``"pm"`` (normalized) or ``""``. ``duration`` is True for ``h:mm:ss``.
+    ``ampm`` is ``AMPM_AM``/``AMPM_PM`` (normalized) or ``""``. ``duration`` is True for ``h:mm:ss``.
     ``suffix_consumed`` is True when the span swallowed a suffix word (``Uhr``) or an am/pm form.
     ``suffix_text`` is that suffix as written.
     """

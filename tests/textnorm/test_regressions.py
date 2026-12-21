@@ -56,8 +56,10 @@ def test_consumed_dot_restored_for_dotted_abbreviations(lang: str, text: str, ex
 
 # ---------------------------------------------------------------- r1-M4: no language literals in the core
 def test_ampm_values_come_from_the_lexicon() -> None:
+    from linnet_tts_torch.textnorm.classes import AMPM_VALUES
+
     lexicon = get_language("en").lexicon
-    assert set(lexicon["ampm"].values()) == {"am", "pm"}
+    assert set(lexicon["ampm"].values()) == AMPM_VALUES
     assert lexicon["ampm_spoken"] == {"am": "A M", "pm": "P M"}
     _check("en", "It is 4 pm.", "It is four P M.")
     _check("en", "It is 4:30 a.m. Then we go.", "It is four thirty A M. Then we go.")
@@ -160,6 +162,39 @@ def test_range_unification(lang: str, text: str, expected: str) -> None:
     _check(lang, text, expected)
 
 
+# ---------------------------------------------------------------- r3: hyphen-glued suffix ranges
+@pytest.mark.parametrize("lang,text,expected", [
+    ("en", "1990s-2000s", "Nineteen nineties to two thousands"),
+    ("en", "80s-90s", "Eighties to nineties"),
+    ("en", "80s–90s", "Eighties to nineties"),
+    ("en", "5kg-10kg", "Five to ten kilograms"),
+    ("en", "in the 1990s-2000s", "in the nineteen nineties to two thousands"),
+    ("de", "1990er-2000er", "Neunzehnhundertneunziger bis zweitausender"),
+    ("de", "1990er–2000er", "Neunzehnhundertneunziger bis zweitausender"),
+    # the letter chain stops before ``-digit``: the second number keeps its own span
+    ("en", "3-in-1", "Three-in-one"),
+    ("en", "a 5-in-1 tool", "a five-in-one tool"),
+])
+def test_hyphen_glued_suffix_ranges(lang: str, text: str, expected: str) -> None:
+    _check(lang, text, expected)
+
+
+# ---------------------------------------------------------------- r3: exact matching of range words
+@pytest.mark.parametrize("lang,text,expected", [
+    ("en", "Between 5 and 10 people.", "Between five and ten people."),
+    ("en", "between 5 and 10 people", "between five and ten people"),
+    ("de", "Zwischen 5 und 10 Grad.", "Zwischen fünf und zehn Grad."),
+    ("de", "zwischen 5 und 10 Grad", "zwischen fünf und zehn Grad"),
+])
+def test_range_words_match_exactly(lang: str, text: str, expected: str) -> None:
+    """Joiner, pair and coordinating words are matched case-sensitively (no folding in the RANGE
+    pass); the tables carry the capitalised opener for a sentence start."""
+    _check(lang, text, expected)
+    pairs = [tuple(p) for p in get_language(lang).patterns["range"]["pair_words"]]
+    opener = "Between" if lang == "en" else "Zwischen"
+    assert (opener, pairs[0][1]) in pairs and (opener.lower(), pairs[0][1]) in pairs
+
+
 # ---------------------------------------------------------------- r1-13: fraction glyphs are speakable
 def test_lone_fraction_glyph_is_not_raw_fallback() -> None:
     _check("en", "½", "One half")
@@ -185,6 +220,20 @@ def test_lone_fraction_glyph_is_not_raw_fallback() -> None:
     ("en", "USD 20https://example.com/x", "Twenty US dollars example dot com slash x"),
     ("en", "@½", "At one half"),
     ("de", "44 767://1/2.", "Vierundvierzig sieben sechs sieben Doppelpunkt Schrägstrich Schrägstrich eins Schrägstrich zwei."),
+    # r3: ``@`` before a spoken glyph or sign is read on the first pass
+    ("en", "@±0", "At plus or minus zero"),
+    ("en", "t@−", "t at minus"),
+    ("en", "@%3", "At percent three"),
+    ("de", "@%3", "At Prozent drei"),
+    ("de", "@±0", "At plus minus null"),
+    # r3: a list or heading marker alone on its line, a Unicode hyphen as list marker
+    ("en", "#\n4", "Four"),
+    ("en", "-\n9", "Nine"),
+    ("en", "\u2011 6", "Six"),
+    ("de", "#\n4", "Vier"),
+    # r3: an address feature after a span that ended in a letter
+    ("en", "2 pound.4://", "Two pounds dot four colon slash"),
+    ("de", "8 Jahr:s://", "Acht Jahre Doppelpunkt s Doppelpunkt Schrägstrich"),
 ])
 def test_idempotence_regressions(lang: str, text: str, expected: str) -> None:
     _check(lang, text, expected)
@@ -215,10 +264,37 @@ def test_every_core_key_is_present(lang: str) -> None:
     assert lexicon["telephone_country_code"] in ("digits", "cardinal")
 
 
-def test_german_fraction_with_whole() -> None:
-    _check("de", "2½ Stunden", "Zweieinhalb Stunden")
-    _check("de", "2¼ Stunden", "Zwei ein Viertel Stunden")
-    _check("de", "etwa 2½ Stunden", "etwa zweieinhalb Stunden")
+@pytest.mark.parametrize("text,expected", [
+    ("2½ Stunden", "Zweieinhalb Stunden"),
+    ("etwa 2½ Stunden", "etwa zweieinhalb Stunden"),
+    ("2¼ Stunden", "Zweieinviertel Stunden"),
+    ("3¾ Meter", "Dreidreiviertel Meter"),
+    ("1¾ Stunden", "Eindreiviertel Stunden"),
+    ("1¼ Liter", "Eineinviertel Liter"),
+    ("Nimm ¼ Liter.", "Nimm ein Viertel Liter."),
+])
+def test_german_fraction_with_whole(text: str, expected: str) -> None:
+    """``fraction_glyph_with_whole`` carries the glued tail (``einviertel``); a lone glyph keeps
+    the spaced ``symbols`` form (``ein Viertel``)."""
+    _check("de", text, expected)
+
+
+# ---------------------------------------------------------------- r3: unit after a fraction glyph
+@pytest.mark.parametrize("lang,text,expected", [
+    ("de", "2½ km", "Zweieinhalb Kilometer"),
+    ("de", "½ km", "Einhalb Kilometer"),
+    ("de", "2½h", "Zweieinhalb Stunden"),
+    ("de", "2½ Std. Dann kam er.", "Zweieinhalb Stunden. Dann kam er."),
+    ("en", "2½ km", "Two and a half kilometers"),
+    ("en", "½ km", "One half kilometers"),
+    ("en", "2½h", "Two and a half hours"),
+    ("en", "Add 2½ cups.", "Add two and a half cups."),
+    ("en", "¾ cup", "Three quarters cup"),
+])
+def test_unit_after_fraction_glyph(lang: str, text: str, expected: str) -> None:
+    """A unit after a glyph fraction is expanded; the value is never exactly 1, so the unit takes
+    its plural form in both languages (the EN measure rule: value != 1 -> plural)."""
+    _check(lang, text, expected)
 
 
 # ---------------------------------------------------------------- r1-M1: left words via the precomputed chain
