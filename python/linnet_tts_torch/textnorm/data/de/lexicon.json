@@ -163,6 +163,30 @@
     "Mrd": {
       "exp": 9,
       "standalone": true
+    },
+    "Million": {
+      "exp": 6,
+      "standalone": true
+    },
+    "Millionen": {
+      "exp": 6,
+      "standalone": true
+    },
+    "Milliarde": {
+      "exp": 9,
+      "standalone": true
+    },
+    "Milliarden": {
+      "exp": 9,
+      "standalone": true
+    },
+    "Billion": {
+      "exp": 12,
+      "standalone": true
+    },
+    "Billionen": {
+      "exp": 12,
+      "standalone": true
     }
   },
   "units": {
@@ -870,7 +894,32 @@
     "Des",
     "Dem",
     "Den",
-    "Beim"
+    "Beim",
+    "Einem",
+    "Einen",
+    "Einer",
+    "Jedem",
+    "Jeden",
+    "Diesem",
+    "Diesen",
+    "Jenem",
+    "Jenen",
+    "Welchem",
+    "Welchen",
+    "Seinem",
+    "Seinen",
+    "Ihrem",
+    "Ihren",
+    "Meinem",
+    "Meinen",
+    "Deinem",
+    "Deinen",
+    "Unserem",
+    "Unseren",
+    "Eurem",
+    "Euren",
+    "Keinem",
+    "Keinen"
   ],
   "case_en_prep_der": [
     "in",
@@ -902,7 +951,9 @@
     "Vor",
     "Unter",
     "Über",
-    "Zwischen"
+    "Zwischen",
+    "Hinter",
+    "Neben"
   ],
   "case_e": [
     "der",
@@ -925,7 +976,16 @@
     "Das",
     "Eine",
     "Jede",
-    "Diese"
+    "Diese",
+    "Jene",
+    "Welche",
+    "Seine",
+    "Ihre",
+    "Meine",
+    "Deine",
+    "Unsere",
+    "Eure",
+    "Keine"
   ],
   "case_es": [
     "ein",

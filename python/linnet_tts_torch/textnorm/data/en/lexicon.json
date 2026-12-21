@@ -73,7 +73,17 @@
         "sg": "dollar",
         "pl": "dollars",
         "minor_sg": "cent",
-        "minor_pl": "cents"
+        "minor_pl": "cents",
+        "by_marker": {
+          "US$": {
+            "sg": "US dollar",
+            "pl": "US dollars"
+          },
+          "USD": {
+            "sg": "US dollar",
+            "pl": "US dollars"
+          }
+        }
       }
     },
     "GBP": {
