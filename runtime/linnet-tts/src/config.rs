@@ -120,6 +120,16 @@ pub struct ModelConfig {
     /// End-of-speech threshold the weights were made for
     /// (`default_eos_threshold`; -1.0 when absent).
     pub default_eos_threshold: f32,
+    /// Language of the training text (`lang`, a BCP-47 tag such as `en`
+    /// or `de-AT`); the runtime picks the text normalizer by its primary
+    /// subtag. `None` when the key is absent (the v1 and v2 releases),
+    /// which the runtime treats as `en`.
+    pub lang: Option<String>,
+    /// SHA-256 of the SentencePiece model the weights were trained with
+    /// (`tokenizer_sha256`, 64 lowercase hex digits), when the file
+    /// declares it. Stored for callers; this runtime does not hash the
+    /// tokenizer it loads.
+    pub tokenizer_sha256: Option<String>,
 }
 
 /// Fallbacks for weight files written before the keys existed (v1).
@@ -151,6 +161,35 @@ pub fn sampling_defaults(meta: &std::collections::HashMap<String, String>) -> Re
     }
     let eos = meta_f32(meta, "default_eos_threshold", V1_DEFAULT_EOS_THRESHOLD)?;
     Ok((cfg, eos))
+}
+
+/// The `lang` key: trimmed, `None` when absent, an error when present but
+/// blank or not a plausible language tag (letters, digits, `-` / `_`).
+pub fn text_language(meta: &std::collections::HashMap<String, String>) -> Result<Option<String>> {
+    let Some(raw) = meta.get("lang") else {
+        return Ok(None);
+    };
+    let tag = raw.trim();
+    if tag.is_empty() {
+        return Err(Error::Format("lang is blank".into()));
+    }
+    if !tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err(Error::Format(format!("lang {raw:?} is not a language tag")));
+    }
+    Ok(Some(tag.to_string()))
+}
+
+/// The `tokenizer_sha256` key: lowercased, `None` when absent, an error
+/// when present but not 64 hex digits.
+pub fn tokenizer_sha256(meta: &std::collections::HashMap<String, String>) -> Result<Option<String>> {
+    let Some(raw) = meta.get("tokenizer_sha256") else {
+        return Ok(None);
+    };
+    let hex = raw.trim().to_ascii_lowercase();
+    if hex.len() != 64 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(Error::Format(format!("tokenizer_sha256 {raw:?} is not a 64-digit hex string")));
+    }
+    Ok(Some(hex))
 }
 
 fn meta_str<'a>(st: &'a SafeTensors, key: &str) -> Result<&'a str> {
@@ -186,6 +225,8 @@ impl ModelConfig {
             None => 720,
         };
         let (default_cfg, default_eos_threshold) = sampling_defaults(st.metadata())?;
+        let lang = text_language(st.metadata())?;
+        let tokenizer_sha256 = tokenizer_sha256(st.metadata())?;
         let cfg = ModelConfig {
             lm,
             decoder,
@@ -193,6 +234,8 @@ impl ModelConfig {
             output_delay,
             default_cfg,
             default_eos_threshold,
+            lang,
+            tokenizer_sha256,
         };
         cfg.validate()?;
         Ok(cfg)
@@ -315,6 +358,19 @@ mod tests {
         assert_eq!(sampling_defaults(&m).unwrap(), (1.0, -4.0));
         let m = meta(&[("default_cfg", " 1.5 ")]);
         assert_eq!(sampling_defaults(&m).unwrap(), (1.5, -1.0));
+    }
+
+    #[test]
+    fn text_language_and_tokenizer_hash_keys() {
+        assert_eq!(text_language(&meta(&[])).unwrap(), None);
+        assert_eq!(text_language(&meta(&[("lang", " de-AT ")])).unwrap().as_deref(), Some("de-AT"));
+        assert!(text_language(&meta(&[("lang", "  ")])).is_err());
+        assert!(text_language(&meta(&[("lang", "en US")])).is_err());
+        assert_eq!(tokenizer_sha256(&meta(&[])).unwrap(), None);
+        let hex = "A".repeat(64);
+        assert_eq!(tokenizer_sha256(&meta(&[("tokenizer_sha256", &hex)])).unwrap().as_deref(), Some("a".repeat(64).as_str()));
+        assert!(tokenizer_sha256(&meta(&[("tokenizer_sha256", "abc")])).is_err());
+        assert!(tokenizer_sha256(&meta(&[("tokenizer_sha256", &"g".repeat(64))])).is_err());
     }
 
     #[test]

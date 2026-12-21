@@ -22,7 +22,7 @@ use core::ffi::{c_char, c_int};
 use std::cell::RefCell;
 use std::ffi::{CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use crate::error::Error;
 use crate::session::{Linnet, Session, SynthParams, VoiceState};
@@ -42,7 +42,9 @@ pub const LINNET_ERR_BUFFER_TOO_SMALL: c_int = -5;
 /// Internal failure (caught panic).
 pub const LINNET_ERR_INTERNAL: c_int = -6;
 
-/// Sampling parameters; pass null for the defaults.
+/// Sampling parameters; pass null for the defaults. Fill a struct of your
+/// own with `linnet_default_params` first, so that fields added later
+/// (such as the two text-normalization switches) carry their defaults.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct linnet_params {
@@ -51,11 +53,26 @@ pub struct linnet_params {
     pub eos_threshold: f32,
     pub max_frames: u32,
     pub seed: u64,
+    /// Non-zero: run the text normalizer before tokenizing (default 1).
+    pub normalize: c_int,
+    /// Non-zero: leave digit runs the normalizer did not cover as digits
+    /// instead of reading them digit by digit (default 0).
+    pub allow_digits_passthrough: c_int,
 }
 
 /// Opaque model handle.
 pub struct linnet_model {
     inner: Linnet,
+    /// C copy of `inner.text_language()`, handed out by
+    /// `linnet_model_language`; replaced by `linnet_model_set_language`.
+    language: Mutex<CString>,
+}
+
+impl linnet_model {
+    fn new(inner: Linnet) -> *mut linnet_model {
+        let language = Mutex::new(CString::new(inner.text_language()).unwrap_or_default());
+        Box::into_raw(Box::new(linnet_model { inner, language }))
+    }
 }
 
 /// Opaque voice handle: the latents plus, after `linnet_voice_prepare`,
@@ -138,11 +155,14 @@ unsafe fn params_or_default(p: *const linnet_params, model: &Linnet) -> SynthPar
         eos_threshold: p.eos_threshold,
         seed: p.seed,
         threads,
+        normalize: p.normalize != 0,
+        allow_digits_passthrough: p.allow_digits_passthrough != 0,
     }
 }
 
 /// Fill `out` with the defaults of `model`: temp 0.3, max_frames 300,
-/// seed 0, and the `cfg` / `eos_threshold` its weight file declares.
+/// seed 0, normalize 1, allow_digits_passthrough 0, and the `cfg` /
+/// `eos_threshold` its weight file declares.
 #[no_mangle]
 pub unsafe extern "C" fn linnet_default_params(model: *const linnet_model, out: *mut linnet_params) {
     if model.is_null() || out.is_null() {
@@ -155,6 +175,8 @@ pub unsafe extern "C" fn linnet_default_params(model: *const linnet_model, out: 
         eos_threshold: p.eos_threshold,
         max_frames: p.max_frames as u32,
         seed: p.seed,
+        normalize: p.normalize as c_int,
+        allow_digits_passthrough: p.allow_digits_passthrough as c_int,
     };
 }
 
@@ -162,6 +184,17 @@ pub unsafe extern "C" fn linnet_default_params(model: *const linnet_model, out: 
 #[no_mangle]
 pub extern "C" fn linnet_version() -> *const c_char {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr() as *const c_char
+}
+
+/// Version of the text normalizer's contract (the golden vectors it
+/// reproduces; static, do not free). Changes when the spoken form of some
+/// input changes.
+#[no_mangle]
+pub extern "C" fn linnet_textnorm_version() -> *const c_char {
+    static VERSION: OnceLock<CString> = OnceLock::new();
+    VERSION
+        .get_or_init(|| CString::new(crate::textnorm::TEXTNORM_VERSION).unwrap_or_default())
+        .as_ptr()
 }
 
 /// Message of the most recent error on this thread (static until the
@@ -189,11 +222,96 @@ pub unsafe extern "C" fn linnet_model_load(
         }
         match Linnet::load(w, t) {
             Ok(m) => {
-                *out_model = Box::into_raw(Box::new(linnet_model { inner: m }));
+                *out_model = linnet_model::new(m);
                 LINNET_OK
             }
             Err(e) => status_of(&e),
         }
+    })
+}
+
+/// Language the text normalizer runs for: the `lang` the weight file
+/// declares (`en` when it declares none) or what
+/// `linnet_model_set_language` set. The string belongs to the model and
+/// stays valid until the next `linnet_model_set_language` on it or
+/// `linnet_model_free`; do not free. Null on a null handle.
+#[no_mangle]
+pub unsafe extern "C" fn linnet_model_language(model: *const linnet_model) -> *const c_char {
+    if model.is_null() {
+        return core::ptr::null();
+    }
+    (*model).language.lock().unwrap_or_else(|e| e.into_inner()).as_ptr()
+}
+
+/// Normalize text for `lang` (BCP-47; the primary subtag picks the rules)
+/// from now on, for every session of the model at its next prime. An
+/// unknown language is `LINNET_ERR_INVALID_ARG` (see `linnet_last_error`
+/// for the list) and changes nothing: synthesis never fails on the
+/// language. Not safe against a concurrent `linnet_model_language` reader
+/// of the same model (the string it returned is replaced).
+#[no_mangle]
+pub unsafe extern "C" fn linnet_model_set_language(model: *mut linnet_model, lang: *const c_char) -> c_int {
+    guard(|| {
+        if model.is_null() {
+            set_error("model is null");
+            return LINNET_ERR_INVALID_ARG;
+        }
+        let Some(l) = cstr(lang) else {
+            set_error("lang is null or not UTF-8");
+            return LINNET_ERR_INVALID_ARG;
+        };
+        let m = &*model;
+        match m.inner.set_text_language(l) {
+            Ok(()) => {
+                *m.language.lock().unwrap_or_else(|e| e.into_inner()) =
+                    CString::new(m.inner.text_language()).unwrap_or_default();
+                LINNET_OK
+            }
+            Err(e) => status_of(&e),
+        }
+    })
+}
+
+/// The text `linnet_session_prime` / `linnet_synthesize` would tokenize
+/// for `text` under `params` (null = defaults: normalization on, digits
+/// read out): the normalizer's output, or `text` itself when
+/// `params->normalize` is 0. Written NUL-terminated into `out` (capacity
+/// `cap` bytes); `*out_written` always receives the size including the
+/// NUL, and when it exceeds `cap` the status is
+/// `LINNET_ERR_BUFFER_TOO_SMALL` and nothing is written, so `out = NULL,
+/// cap = 0` queries the size. Pure and cheap (tens of microseconds for a
+/// sentence); feed the result back with `normalize = 0` to say exactly
+/// that.
+#[no_mangle]
+pub unsafe extern "C" fn linnet_normalize_text(
+    model: *const linnet_model,
+    text: *const c_char,
+    params: *const linnet_params,
+    out: *mut c_char,
+    cap: usize,
+    out_written: *mut usize,
+) -> c_int {
+    guard(|| {
+        if model.is_null() || out_written.is_null() || (out.is_null() && cap > 0) {
+            set_error("model/out_written is null, or out is null with cap > 0");
+            return LINNET_ERR_INVALID_ARG;
+        }
+        let Some(t) = cstr(text) else {
+            set_error("text is null or not UTF-8");
+            return LINNET_ERR_INVALID_ARG;
+        };
+        let p = params_or_default(params, &(*model).inner);
+        let spoken = (*model).inner.normalize_text(t, &p);
+        let bytes = spoken.as_bytes();
+        *out_written = bytes.len() + 1;
+        if bytes.len() + 1 > cap {
+            set_error("output buffer too small");
+            return LINNET_ERR_BUFFER_TOO_SMALL;
+        }
+        let dst = core::slice::from_raw_parts_mut(out as *mut u8, bytes.len() + 1);
+        dst[..bytes.len()].copy_from_slice(bytes);
+        dst[bytes.len()] = 0;
+        LINNET_OK
     })
 }
 
@@ -378,10 +496,11 @@ pub unsafe extern "C" fn linnet_session_free(session: *mut linnet_session) {
     }
 }
 
-/// Start an utterance: tokenize `text` (UTF-8, NUL-terminated) and run
-/// the prefix. May be called again on the same session for a new text;
-/// the voice part of the prefix is kept, so a re-prime runs only the
-/// text rows.
+/// Start an utterance: normalize `text` (UTF-8, NUL-terminated) per the
+/// session's params (`linnet_normalize_text`), tokenize it and run the
+/// prefix. May be called again on the same session for a new text; the
+/// voice part of the prefix is kept, so a re-prime runs only the text
+/// rows.
 #[no_mangle]
 pub unsafe extern "C" fn linnet_session_prime(session: *mut linnet_session, text: *const c_char) -> c_int {
     guard(|| {

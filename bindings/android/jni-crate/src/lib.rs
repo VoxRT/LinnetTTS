@@ -174,6 +174,7 @@ pub fn params_from(temp: f32, cfg: f32, max_frames: i32, eos_threshold: f32, see
         eos_threshold,
         seed: seed as u64,
         threads: threads as usize,
+        ..SynthParams::default()
     })
 }
 

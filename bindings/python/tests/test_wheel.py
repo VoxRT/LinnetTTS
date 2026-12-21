@@ -34,6 +34,7 @@ def voice(model):
 
 def test_version_and_constants(model):
     assert linnet_tts.__version__
+    assert linnet_tts.__textnorm_version__ == "1"
     assert model.sample_rate == 24000
     assert model.samples_per_step == 1920
     assert model.output_delay == 720
@@ -162,6 +163,55 @@ def test_errors_are_python_exceptions(model):
         model.synthesize("x", narrow)
     with pytest.raises(ValueError):
         model.session(model.load_voice(VOICE), max_frames=0)
+
+
+def _has_digit(s: str) -> bool:
+    return any(c.isdigit() for c in s)
+
+
+def test_normalize_text_and_language(model):
+    # v1/v2 weights declare no language: English rules, on by default.
+    assert model.language == "en" and model.has_text_normalizer
+    assert model.tokenizer_sha256 is None or len(model.tokenizer_sha256) == 64
+    spoken = model.normalize_text("Call me at 5 pm")
+    assert not _has_digit(spoken) and spoken != "Call me at 5 pm"
+    assert model.normalize_text("Call me at 5 pm", normalize=False) == "Call me at 5 pm"
+    assert model.normalize_text("Hello there.") == "Hello there."
+    assert not _has_digit(model.normalize_text("Call 911 now"))
+    assert model.normalize_text("Call 911 now", allow_digits_passthrough=True) == model.normalize_text("Call 911 now")
+    # `tokenize` is the raw tokenizer.
+    assert model.tokenize("I have 2 cats.") != model.tokenize(model.normalize_text("I have 2 cats."))
+    with pytest.raises(ValueError):
+        model.set_language("tlh")
+    assert model.language == "en"
+    try:
+        model.set_language("de-AT")
+        assert model.language == "de-AT"
+        assert model.normalize_text("Ich habe 2 Katzen.") == "Ich habe zwei Katzen."
+    finally:
+        model.set_language("en")
+
+
+def test_synthesis_speaks_the_normalized_text(model, voice):
+    """Normalization on: the audio equals that of the normalized text passed verbatim with
+    normalization off, through synthesize, a session and a re-prime; prime_tokens bypasses it."""
+    raw = "I have 2 cats."
+    spoken = model.normalize_text(raw)
+    assert spoken == "I have two cats."
+    kw = dict(seed=3, max_frames=6, threads=1)
+    a = model.synthesize(raw, voice, **kw)
+    b = model.synthesize(spoken, voice, normalize=False, **kw)
+    c = model.synthesize(raw, voice, normalize=False, **kw)
+    np.testing.assert_array_equal(a, b)
+    assert not np.array_equal(a, c)
+    session = model.session(voice, **kw)
+    session.prime(raw)
+    np.testing.assert_array_equal(np.concatenate(list(session)), a)
+    session.prime_tokens(model.tokenize(raw))  # ids as given: the raw text
+    np.testing.assert_array_equal(np.concatenate(list(session)), c)
+    session = model.session(voice, normalize=False, **kw)
+    session.prime(raw)
+    np.testing.assert_array_equal(np.concatenate(list(session)), c)
 
 
 @pytest.mark.skipif(not WEIGHTS_FP32.exists(), reason="fp32 weights not present")

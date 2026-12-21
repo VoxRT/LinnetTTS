@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 
 import dataclasses
@@ -16,9 +17,12 @@ from safetensors.torch import load_file, save_file
 
 from .decoder import SAMPLE_RATE, DecoderConfig, VocosDecoder
 from .lm import FlowLM, LMConfig
+from .textnorm import Normalizer
 from .tokenizer import Tokenizer
 
 WEIGHTS_FORMAT = "linnet-tts/1"
+# Language assumed for weight files that do not declare `lang` (the v1 and v2 releases).
+DEFAULT_TEXT_LANGUAGE = "en"
 # The codec decoder was trained to reproduce its input delayed by this many samples; the synthesis
 # output is advanced by the same amount (first `OUTPUT_DELAY` samples dropped, zeros appended) so
 # that it lines up with the latent grid.
@@ -31,9 +35,21 @@ def _lm_frames_to_codec(latents: torch.Tensor) -> torch.Tensor:
     return latents.reshape(b, s * 2, d // 2)
 
 
+def prepare_text(text: str, normalizer: Normalizer | None, normalize: bool = True,
+                 allow_digits_passthrough: bool = False) -> str:
+    """The text the model tokenizes for `text`: `text` itself with `normalize=False` (or without a
+    normalizer for the model's language), otherwise the normalizer's output. The single funnel
+    of `Linnet.generate`, `Linnet.stream` and `Linnet.normalize_text`; the same rule as the Rust
+    runtime's `Linnet::normalize_text`."""
+    if not normalize or normalizer is None:
+        return text
+    return normalizer.normalize(text, allow_digits_passthrough=allow_digits_passthrough)
+
+
 class Linnet:
     def __init__(self, lm: FlowLM, decoder: VocosDecoder, tokenizer: Tokenizer,
-                 default_cfg: float = 2.0, default_eos_threshold: float = -1.0):
+                 default_cfg: float = 2.0, default_eos_threshold: float = -1.0,
+                 lang: str = DEFAULT_TEXT_LANGUAGE, tokenizer_sha256: str | None = None):
         self.lm = lm.eval()
         self.decoder = decoder.eval()
         self.tokenizer = tokenizer
@@ -46,6 +62,15 @@ class Linnet:
             raise ValueError(f"default_cfg {default_cfg!r} must be finite and > 0")
         if not math.isfinite(self.default_eos_threshold):
             raise ValueError(f"default_eos_threshold {default_eos_threshold!r} must be finite")
+        # SHA-256 the weight file declares for its tokenizer (`tokenizer_sha256`), if any.
+        self.tokenizer_sha256 = tokenizer_sha256
+        # Text language (`lang` in the metadata) and its normalizer. A language this package has
+        # no rules for keeps the tag and passes text through unnormalized (`normalizer is None`).
+        self.language = str(lang).strip()
+        try:
+            self.normalizer: Normalizer | None = Normalizer(self.language)
+        except ValueError:
+            self.normalizer = None
 
     # ------------------------------------------------------------------ weights
     @staticmethod
@@ -60,6 +85,20 @@ class Linnet:
             meta = f.metadata() or {}
         if meta.get("format") != WEIGHTS_FORMAT:
             raise ValueError(f"unexpected weights format {meta.get('format')!r}, want {WEIGHTS_FORMAT!r}")
+        lang = meta.get("lang", DEFAULT_TEXT_LANGUAGE).strip()
+        if not lang:
+            raise ValueError("weights metadata: lang is blank")
+        tokenizer_sha256 = meta.get("tokenizer_sha256")
+        if tokenizer_sha256 is not None:
+            tokenizer_sha256 = tokenizer_sha256.strip().lower()
+            if len(tokenizer_sha256) != 64 or any(c not in "0123456789abcdef" for c in tokenizer_sha256):
+                raise ValueError(f"weights metadata: tokenizer_sha256 {meta['tokenizer_sha256']!r} is not a 64-digit hex string")
+            actual = hashlib.sha256(Path(tokenizer).read_bytes()).hexdigest()
+            if actual != tokenizer_sha256:
+                raise ValueError(
+                    f"tokenizer {tokenizer} (sha256 {actual}) is not the one the weights were trained with "
+                    f"(sha256 {tokenizer_sha256})"
+                )
         lm_cfg = LMConfig(**json.loads(meta["lm_config"]))
         dec_cfg = DecoderConfig(**json.loads(meta["decoder_config"]))
         lm, dec = cls.build_from_config(lm_cfg, dec_cfg)
@@ -72,7 +111,8 @@ class Linnet:
         dec.to(device)
         return cls(lm, dec, Tokenizer(tokenizer, expected_vocab=lm_cfg.vocab_size),
                    default_cfg=float(meta.get("default_cfg", 2.0)),
-                   default_eos_threshold=float(meta.get("default_eos_threshold", -1.0)))
+                   default_eos_threshold=float(meta.get("default_eos_threshold", -1.0)),
+                   lang=lang, tokenizer_sha256=tokenizer_sha256)
 
     @staticmethod
     def save_weights(path: str | Path, lm: FlowLM, decoder: VocosDecoder, extra_meta: dict | None = None):
@@ -97,6 +137,26 @@ class Linnet:
         if arr.ndim != 2 or arr.shape[1] != 48:
             raise ValueError(f"voice latents must be [T, 48], got {arr.shape}")
         return torch.from_numpy(np.ascontiguousarray(arr, dtype=np.float32))
+
+    # ------------------------------------------------------------------ text
+    def set_language(self, lang: str) -> None:
+        """Normalize text for `lang` from now on (BCP-47; the primary subtag picks the rules, so
+        `"en-US"` and `"en"` are the same). An unknown language raises `ValueError` and changes
+        nothing, so synthesis itself never fails on the language."""
+        normalizer = Normalizer(str(lang).strip())  # ValueError for an unknown language
+        self.language = str(lang).strip()
+        self.normalizer = normalizer
+
+    def normalize_text(self, text: str, normalize: bool = True, allow_digits_passthrough: bool = False) -> str:
+        """The text `generate` / `stream` tokenize for `text` with these flags: numbers, dates,
+        money, units and the like spelled out in `language`; with `normalize=False` the text
+        itself. Pass the result back with `normalize=False` to say exactly that."""
+        return prepare_text(text, self.normalizer, normalize, allow_digits_passthrough)
+
+    def _prepare_text(self, text: str, normalize: bool, allow_digits_passthrough: bool) -> str:
+        """`normalize_text` after the blank check of `_resolve`: the one place the text entry points
+        go through before `tokenizer.encode_tensor`."""
+        return prepare_text(text, self.normalizer, normalize, allow_digits_passthrough)
 
     # ------------------------------------------------------------------ inference
     @property
@@ -138,13 +198,17 @@ class Linnet:
         max_frames: int = 300,
         eos_threshold: float | None = None,
         generator: torch.Generator | None = None,
+        normalize: bool = True,
+        allow_digits_passthrough: bool = False,
     ) -> torch.Tensor:
         """Sample LM latents for `text` -> [T, 48] in codec space (T <= max_frames).
 
         `cfg` / `eos_threshold` default to the values the weight file declares
-        (`default_cfg`, `default_eos_threshold`)."""
+        (`default_cfg`, `default_eos_threshold`). `normalize` runs the text normalizer first
+        (`normalize_text`); `allow_digits_passthrough` leaves digit runs the rules did not cover
+        as digits instead of reading them one by one."""
         cfg, eos_threshold = self._resolve(text, temp, cfg, max_frames, eos_threshold)
-        tokens = self.tokenizer.encode_tensor(text)
+        tokens = self.tokenizer.encode_tensor(self._prepare_text(text, normalize, allow_digits_passthrough))
         frames = list(
             self.lm.generate(
                 tokens, self._voice(voice_latents), temp=temp, cfg=cfg, max_frames=max_frames,
@@ -180,15 +244,18 @@ class Linnet:
         eos_threshold: float | None = None,
         generator: torch.Generator | None = None,
         pad_tail: bool = True,
+        normalize: bool = True,
+        allow_digits_passthrough: bool = False,
     ) -> Iterator[torch.Tensor]:
         """Yield audio chunks (float32, 24 kHz) as the LM produces each step.
 
         Concatenating the chunks gives exactly `decode(generate(...))` when `pad_tail` is set:
         the first chunk is shorter by `OUTPUT_DELAY` samples and the final chunk is the delay's
-        worth of zeros. `cfg` / `eos_threshold` default to the weight file's values.
+        worth of zeros. `cfg` / `eos_threshold` default to the weight file's values;
+        `normalize` / `allow_digits_passthrough` as in `generate`.
         """
         cfg, eos_threshold = self._resolve(text, temp, cfg, max_frames, eos_threshold)
-        tokens = self.tokenizer.encode_tensor(text)
+        tokens = self.tokenizer.encode_tensor(self._prepare_text(text, normalize, allow_digits_passthrough))
         st = self.decoder.init_stream(1, self.device)
         skip = OUTPUT_DELAY
         n_steps = 0

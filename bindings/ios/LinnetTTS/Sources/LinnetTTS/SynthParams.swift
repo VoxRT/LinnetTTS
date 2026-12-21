@@ -41,6 +41,9 @@ public struct SynthParams: Equatable, Sendable {
     }
 
     var cParams: linnet_params {
-        linnet_params(temp: temp, cfg: cfg ?? .nan, eos_threshold: eosThreshold ?? .nan, max_frames: UInt32(maxFrames), seed: seed)
+        linnet_params(
+            temp: temp, cfg: cfg ?? .nan, eos_threshold: eosThreshold ?? .nan, max_frames: UInt32(maxFrames), seed: seed,
+            normalize: 1, allow_digits_passthrough: 0
+        )
     }
 }

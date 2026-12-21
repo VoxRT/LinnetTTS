@@ -31,6 +31,15 @@ for chunk in session:                                     # 80 ms per LM step
     play(chunk)
 ```
 
+Text goes through a rule-based normalizer before it is tokenized: numbers, dates, times, money, units and the like are
+spelled out in the model's language (`model.language`, from the weight file; `"en"` for the v1 and v2 weights), so
+`"The meeting is at 4:30 pm."` is said as written out words. `model.normalize_text(text)` returns what the model will
+say; `normalize=False` on `synthesize` / `session` says a text exactly as given (`model.normalize_text(text, normalize=False)`
+is then the identity); `allow_digits_passthrough=True` leaves digit runs no rule covered as digits instead of reading them
+one by one; `model.set_language("de")` switches the rules (BCP-47 tag, `ValueError` for a language without rules);
+`Session.prime_tokens` takes token ids as given and never normalizes. `linnet_tts.__textnorm_version__` is the
+normalizer's contract version.
+
 `Voice.from_array(np.ndarray)` wraps in-memory `[T, 48]` latents and `Voice.load(path)` reads a file without a model; call
 `model.prepare_voice(voice)` on those so that sessions skip the voice part of the prime pass (`load_voice` does it for
 you, and therefore runs the model once; `model.is_prepared(voice)` reports whether it was done). With a prepared voice a short sentence primes in 14 ms instead of 67 ms on one

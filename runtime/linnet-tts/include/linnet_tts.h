@@ -31,23 +31,35 @@ typedef struct linnet_voice linnet_voice;
 typedef struct linnet_session linnet_session;
 
 /* Sampling parameters. Pass NULL for the defaults: temp 0.3, max_frames 300,
- * seed 0, and the cfg / eos_threshold the weight file declares (2.0 / -1.0 for
- * the v1 weights, 1.0 / -1.0 for weights with guidance baked in). In a struct
- * you fill yourself, NAN in cfg or eos_threshold also means "the model's
- * default"; linnet_default_params() gives the resolved values. Any other
- * non-finite value (inf) is rejected when the session is created. */
+ * seed 0, normalize 1, allow_digits_passthrough 0, and the cfg / eos_threshold
+ * the weight file declares (2.0 / -1.0 for the v1 weights, 1.0 / -1.0 for
+ * weights with guidance baked in). Fill a struct of your own with
+ * linnet_default_params() first and then change what you need, so that fields
+ * added in later versions carry their defaults. NAN in cfg or eos_threshold
+ * also means "the model's default"; linnet_default_params() gives the resolved
+ * values. Any other non-finite value (inf) is rejected when the session is
+ * created. */
 typedef struct linnet_params {
   float temp;          /* variance of the flow start noise; 0 = deterministic */
   float cfg;           /* classifier-free guidance weight; 1 = off (one trunk pass); NAN = model default */
   float eos_threshold; /* stop when the end-of-speech logit exceeds this; NAN = model default */
   uint32_t max_frames; /* upper bound on LM steps (80 ms each), at least 1 */
   uint64_t seed;       /* noise generator seed */
+  int normalize;       /* non-zero: run the text normalizer before tokenizing (numbers, dates,
+                          money, units spelled out in the model's language); 0: tokenize the
+                          text as given. Default 1. */
+  int allow_digits_passthrough; /* with normalize: non-zero leaves digit runs the rules did not
+                          cover as digits; 0 reads them digit by digit, so the tokenized text
+                          never contains 0-9. Default 0. */
 } linnet_params;
 
 /* Defaults of a loaded model (see linnet_params). */
 void linnet_default_params(const linnet_model *model, linnet_params *out);
 /* Static version string; do not free. */
 const char *linnet_version(void);
+/* Version of the text normalizer's contract (the golden vectors it reproduces;
+ * "1" today). Static; do not free. */
+const char *linnet_textnorm_version(void);
 /* Message of the most recent error on the calling thread; do not free. */
 const char *linnet_last_error(void);
 
@@ -63,6 +75,32 @@ size_t linnet_samples_per_step(const linnet_model *model);
  * setting applies to existing and future sessions. */
 int linnet_set_threads(linnet_model *model, int threads);
 int linnet_threads(const linnet_model *model);
+
+/* Text normalization. Every text entry point (linnet_session_prime,
+ * linnet_synthesize) runs the text through a rule-based normalizer for the
+ * model's language before tokenizing, unless the params say normalize = 0.
+ * The language comes from the weight file ("lang" in its metadata; "en" when
+ * absent, as in the v1 and v2 releases) and can be overridden per model.
+ * linnet_model_language returns the current tag; the string belongs to the
+ * model and is valid until the next linnet_model_set_language on it or
+ * linnet_model_free (do not free; NULL on a NULL handle).
+ * linnet_model_set_language takes a BCP-47 tag ("en", "de-AT": the primary
+ * subtag picks the rules) and applies to every session of the model at its next
+ * prime; an unknown language is LINNET_ERR_INVALID_ARG (linnet_last_error lists
+ * the known ones) and changes nothing, so synthesis itself never fails on the
+ * language. A weight file that declares a language this library has no rules
+ * for is loaded as usual and its text is tokenized as given.
+ * linnet_normalize_text writes the text that would be tokenized for `text`
+ * under `params` (NULL = defaults) NUL-terminated into out (cap bytes);
+ * *out_written always receives the size including the NUL; when it exceeds cap
+ * the status is LINNET_ERR_BUFFER_TOO_SMALL and nothing is written, so
+ * out = NULL, cap = 0 queries the size. Pure and cheap (tens of microseconds
+ * for a sentence). To say exactly a text of your own, pass it with
+ * normalize = 0. */
+const char *linnet_model_language(const linnet_model *model);
+int linnet_model_set_language(linnet_model *model, const char *lang);
+int linnet_normalize_text(const linnet_model *model, const char *text, const linnet_params *params, char *out,
+                          size_t cap, size_t *out_written);
 
 /* Voice: [T, 48] float32 latents, .npy file or in-memory buffer. The width is
  * validated against the model by linnet_voice_prepare, linnet_session_new and
@@ -87,9 +125,10 @@ int linnet_voice_is_prepared(const linnet_model *model, const linnet_voice *voic
 int linnet_session_new(const linnet_model *model, const linnet_voice *voice, const linnet_params *params,
                        linnet_session **out_session);
 void linnet_session_free(linnet_session *session);
-/* Tokenize text (UTF-8) and run the prefix; may be called again for a new text,
- * and then only the text rows run: the session keeps the voice part of the
- * prefix from its first prime (or from a prepared voice).
+/* Normalize text (UTF-8) per the session's params (see linnet_normalize_text),
+ * tokenize it and run the prefix; may be called again for a new text, and then
+ * only the text rows run: the session keeps the voice part of the prefix from
+ * its first prime (or from a prepared voice).
  * Text that produces no tokens (empty or whitespace) is LINNET_ERR_INVALID_ARG. */
 int linnet_session_prime(linnet_session *session, const char *text);
 /* Next chunk of 24 kHz float32 audio; cap must be >= linnet_samples_per_step

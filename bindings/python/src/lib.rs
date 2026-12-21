@@ -40,6 +40,7 @@ fn pcm_bytes<'py>(py: Python<'py>, pcm: &[f32]) -> Bound<'py, PyBytes> {
 
 /// `cfg` / `eos_threshold` `None` = the defaults the weight file declares
 /// (resolved by the runtime when the session is created).
+#[allow(clippy::too_many_arguments)]
 fn params_from(
     temp: f32,
     cfg: Option<f32>,
@@ -47,6 +48,8 @@ fn params_from(
     eos_threshold: Option<f32>,
     seed: u64,
     threads: u32,
+    normalize: bool,
+    allow_digits_passthrough: bool,
 ) -> PyResult<SynthParams> {
     if max_frames == 0 {
         return Err(PyValueError::new_err("max_frames must be >= 1"));
@@ -64,6 +67,8 @@ fn params_from(
         eos_threshold: eos_threshold.unwrap_or(f32::NAN),
         seed,
         threads: threads as usize,
+        normalize,
+        allow_digits_passthrough,
     })
 }
 
@@ -118,9 +123,42 @@ impl PyModel {
         self.inner.config().output_delay
     }
 
-    /// SentencePiece token ids of `text`.
+    /// SentencePiece token ids of `text` as given (no normalization).
     fn tokenize(&self, text: &str) -> Vec<u32> {
         self.inner.tokenize(text)
+    }
+
+    /// Language the text normalizer runs for: the weight file's `lang`
+    /// (`en` when absent) or what `set_language` set.
+    #[getter]
+    fn language(&self) -> String {
+        self.inner.text_language()
+    }
+
+    /// Normalize text for `lang` (BCP-47; the primary subtag picks the
+    /// rules) from now on. Unknown language: `ValueError`, nothing changes.
+    fn set_language(&self, lang: &str) -> PyResult<()> {
+        self.inner.set_text_language(lang).map_err(to_py)
+    }
+
+    /// True when this build has normalization rules for `language`.
+    #[getter]
+    fn has_text_normalizer(&self) -> bool {
+        self.inner.text_normalizer().is_some()
+    }
+
+    /// SHA-256 the weight file declares for its tokenizer (`tokenizer_sha256`), or `None`.
+    #[getter]
+    fn tokenizer_sha256(&self) -> Option<String> {
+        self.inner.config().tokenizer_sha256.clone()
+    }
+
+    /// The text `prime` / `synthesize` would tokenize for `text` with these
+    /// flags: the normalizer's output, or `text` itself with `normalize=False`.
+    #[pyo3(signature = (text, normalize=true, allow_digits_passthrough=false))]
+    fn normalize_text(&self, text: &str, normalize: bool, allow_digits_passthrough: bool) -> String {
+        let params = SynthParams { normalize, allow_digits_passthrough, ..SynthParams::default() };
+        self.inner.normalize_text(text, &params)
     }
 
     /// Threads the model uses (1 = single-threaded).
@@ -172,7 +210,7 @@ impl PyModel {
     }
 
     /// Whole utterance as little-endian float32 bytes.
-    #[pyo3(signature = (text, voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0))]
+    #[pyo3(signature = (text, voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0, normalize=true, allow_digits_passthrough=false))]
     #[allow(clippy::too_many_arguments)]
     fn synthesize<'py>(
         &self,
@@ -185,8 +223,10 @@ impl PyModel {
         eos_threshold: Option<f32>,
         seed: u64,
         threads: u32,
+        normalize: bool,
+        allow_digits_passthrough: bool,
     ) -> PyResult<Bound<'py, PyBytes>> {
-        let params = params_from(temp, cfg, max_frames, eos_threshold, seed, threads)?;
+        let params = params_from(temp, cfg, max_frames, eos_threshold, seed, threads, normalize, allow_digits_passthrough)?;
         let model = Arc::clone(&self.inner);
         let text = text.to_owned();
         let pcm = py
@@ -222,7 +262,7 @@ impl PyModel {
     }
 
     /// Streaming session bound to `voice`.
-    #[pyo3(signature = (voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0))]
+    #[pyo3(signature = (voice, temp=0.3, cfg=None, max_frames=300, eos_threshold=None, seed=0, threads=0, normalize=true, allow_digits_passthrough=false))]
     #[allow(clippy::too_many_arguments)]
     fn session(
         &self,
@@ -233,8 +273,10 @@ impl PyModel {
         eos_threshold: Option<f32>,
         seed: u64,
         threads: u32,
+        normalize: bool,
+        allow_digits_passthrough: bool,
     ) -> PyResult<PySession> {
-        let params = params_from(temp, cfg, max_frames, eos_threshold, seed, threads)?;
+        let params = params_from(temp, cfg, max_frames, eos_threshold, seed, threads, normalize, allow_digits_passthrough)?;
         PySession::create(Arc::clone(&self.inner), voice, params)
     }
 
@@ -345,14 +387,15 @@ impl PySession {
 
 #[pymethods]
 impl PySession {
-    /// Tokenize `text` and run the prefix. Resets any previous utterance;
-    /// the voice part of the prefix is kept, so only the text rows run.
+    /// Normalize `text` per the session's flags, tokenize it and run the
+    /// prefix. Resets any previous utterance; the voice part of the prefix
+    /// is kept, so only the text rows run.
     fn prime(&mut self, py: Python<'_>, text: &str) -> PyResult<()> {
         let s = &mut self.session;
         py.detach(move || s.prime(text)).map_err(to_py)
     }
 
-    /// Run the prefix from ready-made token ids.
+    /// Run the prefix from ready-made token ids (no text normalization).
     fn prime_tokens(&mut self, py: Python<'_>, tokens: Vec<u32>) -> PyResult<()> {
         let s = &mut self.session;
         py.detach(move || s.prime_tokens(&tokens)).map_err(to_py)
@@ -386,6 +429,7 @@ impl PySession {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", linnet_tts::VERSION)?;
+    m.add("__textnorm_version__", linnet_tts::TEXTNORM_VERSION)?;
     m.add_class::<PyModel>()?;
     m.add_class::<PyVoice>()?;
     m.add_class::<PySession>()?;

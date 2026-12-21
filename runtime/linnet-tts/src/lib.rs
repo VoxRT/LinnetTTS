@@ -7,7 +7,7 @@
 //! let model = Linnet::load("linnet-en-35m.fp16.safetensors", "tokenizer.model")?;
 //! let voice = VoiceLatents::load("voice.npy")?;
 //! let mut session = Session::new(&model, &voice, SynthParams::default())?;
-//! session.prime("Hello there.")?;
+//! session.prime("Hello there.")?; // text is normalized first (numbers spelled out), see `SynthParams::normalize`
 //! let mut audio = Vec::new();
 //! while let Some(chunk) = session.step() {
 //!     audio.extend_from_slice(chunk); // 24 kHz f32
@@ -44,7 +44,8 @@ pub use decoder::VocosDecoder;
 pub use error::{Error, Result};
 pub use lm::FlowLm;
 pub use pool::{auto_threads, ThreadPool};
-pub use session::{Linnet, Session, SynthParams, VoiceState};
+pub use session::{Linnet, Session, SynthParams, VoiceState, DEFAULT_TEXT_LANGUAGE};
+pub use textnorm::{Normalizer, TEXTNORM_VERSION};
 pub use tokenizer::Tokenizer;
 pub use voice::VoiceLatents;
 

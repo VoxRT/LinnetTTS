@@ -28,6 +28,7 @@ use crate::error::{Error, Result};
 use crate::lm::{FlowLm, LmScratch, PrefixKv, TrunkState};
 use crate::pool::{auto_threads, ThreadPool};
 use crate::safetensors::SafeTensors;
+use crate::textnorm::Normalizer;
 use crate::tokenizer::Tokenizer;
 use crate::voice::VoiceLatents;
 use crate::weights;
@@ -39,6 +40,11 @@ use crate::weights;
 /// (`default_cfg`, `default_eos_threshold`; see [`ModelConfig`]). They are
 /// resolved when a session is created; [`Linnet::default_params`] returns
 /// them resolved.
+///
+/// `normalize` and `allow_digits_passthrough` control the text normalizer
+/// that [`Session::prime`] (and so every `synthesize*`) runs before
+/// tokenizing; see [`Linnet::normalize_text`]. They do not affect
+/// [`Session::prime_tokens`], which takes ready-made token ids.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SynthParams {
     /// Variance of the flow start noise: `x0 ~ N(0, temp)`. `0` is deterministic.
@@ -59,11 +65,21 @@ pub struct SynthParams {
     /// the model ([`Linnet::set_threads`]). The output never depends on
     /// it.
     pub threads: usize,
+    /// Run the text through the model's text normalizer before tokenizing
+    /// (numbers, dates, money, units and the like are spelled out in the
+    /// model's language). `false` tokenizes the text as given. Default
+    /// `true`.
+    pub normalize: bool,
+    /// With `normalize`: leave digit runs the normalizer's rules did not
+    /// cover as digits instead of reading them digit by digit. Default
+    /// `false` (the tokenized text then never contains `0-9`).
+    pub allow_digits_passthrough: bool,
 }
 
 impl Default for SynthParams {
-    /// `temp 0.3, max_frames 300, seed 0, threads 0`; `cfg` and
-    /// `eos_threshold` follow the model (`NaN` until resolved).
+    /// `temp 0.3, max_frames 300, seed 0, threads 0, normalize true,
+    /// allow_digits_passthrough false`; `cfg` and `eos_threshold` follow
+    /// the model (`NaN` until resolved).
     fn default() -> Self {
         SynthParams {
             temp: 0.3,
@@ -72,6 +88,8 @@ impl Default for SynthParams {
             eos_threshold: f32::NAN,
             seed: 0,
             threads: 0,
+            normalize: true,
+            allow_digits_passthrough: false,
         }
     }
 }
@@ -136,9 +154,35 @@ impl VoiceState {
 /// computed it.
 static NEXT_MODEL_ID: AtomicU64 = AtomicU64::new(1);
 
+/// The text language of a model: the tag and, when this runtime has a
+/// normalizer for its primary subtag, the normalizer (built once).
+struct TextLang {
+    tag: String,
+    norm: Option<Arc<Normalizer>>,
+}
+
+impl TextLang {
+    /// Weight-file metadata: an unsupported language keeps the tag and
+    /// passes text through unnormalized (the file may be for a language
+    /// this runtime has no rules for yet).
+    fn from_metadata(tag: &str) -> Self {
+        TextLang { tag: tag.to_string(), norm: Normalizer::new(tag).ok().map(Arc::new) }
+    }
+
+    /// Caller's choice: the language must be supported.
+    fn from_tag(tag: &str) -> Result<Self> {
+        let tag = tag.trim();
+        let norm = Normalizer::new(tag).map_err(|e| Error::Invalid(e.to_string()))?;
+        Ok(TextLang { tag: tag.to_string(), norm: Some(Arc::new(norm)) })
+    }
+}
+
+/// Language assumed for weight files that do not declare `lang`.
+pub const DEFAULT_TEXT_LANGUAGE: &str = "en";
+
 /// Weights, tokenizer and derived constants. Immutable apart from the
-/// thread setting, shareable between threads; every other mutable piece
-/// lives in a [`Session`].
+/// thread setting and the text language, shareable between threads; every
+/// other mutable piece lives in a [`Session`].
 pub struct Linnet {
     id: u64,
     cfg: ModelConfig,
@@ -149,6 +193,8 @@ pub struct Linnet {
     /// Sessions take an `Arc` per call, so a replaced pool finishes the
     /// step it is in before its workers are joined.
     pool: Mutex<Arc<ThreadPool>>,
+    /// Text language and normalizer; replaced by [`Linnet::set_text_language`].
+    text: Mutex<TextLang>,
 }
 
 impl Linnet {
@@ -181,6 +227,7 @@ impl Linnet {
             weights::load_decoder(&st, &cfg.decoder, cfg.sample_rate)?,
             cfg.sample_rate,
         );
+        let text = TextLang::from_metadata(cfg.lang.as_deref().unwrap_or(DEFAULT_TEXT_LANGUAGE));
         Ok(Linnet {
             id: NEXT_MODEL_ID.fetch_add(1, Ordering::Relaxed),
             cfg,
@@ -188,6 +235,7 @@ impl Linnet {
             decoder: dec,
             tokenizer,
             pool: Mutex::new(Arc::new(ThreadPool::new(auto_threads()))),
+            text: Mutex::new(text),
         })
     }
 
@@ -249,8 +297,55 @@ impl Linnet {
         self.cfg.lm.latent_dim
     }
 
+    /// SentencePiece ids of `text` as given (no normalization; see
+    /// [`Linnet::normalize_text`]).
     pub fn tokenize(&self, text: &str) -> Vec<u32> {
         self.tokenizer.encode(text)
+    }
+
+    /// Language the text normalizer runs for: the `lang` the weight file
+    /// declares ([`DEFAULT_TEXT_LANGUAGE`] when it declares none), or
+    /// what [`Linnet::set_text_language`] set.
+    pub fn text_language(&self) -> String {
+        self.text.lock().unwrap_or_else(|e| e.into_inner()).tag.clone()
+    }
+
+    /// Normalize text for `lang` from now on (a BCP-47 tag; its primary
+    /// subtag picks the rules, so `en-US` and `en` are the same). The
+    /// language must be one the normalizer knows
+    /// ([`crate::textnorm::available_languages`]): an unknown one is an
+    /// [`Error::Invalid`] here and nothing changes, so synthesis itself
+    /// never fails on the language. Applies to sessions created before and
+    /// after the call, at their next prime.
+    pub fn set_text_language(&self, lang: &str) -> Result<()> {
+        let next = TextLang::from_tag(lang)?;
+        *self.text.lock().unwrap_or_else(|e| e.into_inner()) = next;
+        Ok(())
+    }
+
+    /// The normalizer behind [`Linnet::normalize_text`], or `None` when the
+    /// weight file declares a language this runtime has no rules for (text
+    /// is then tokenized as given, whatever `normalize` says).
+    pub fn text_normalizer(&self) -> Option<Arc<Normalizer>> {
+        self.text.lock().unwrap_or_else(|e| e.into_inner()).norm.clone()
+    }
+
+    /// The text [`Session::prime`] tokenizes for `text` under `params`:
+    /// the text as given when `params.normalize` is off (or no normalizer
+    /// exists for the model's language), otherwise the output of the
+    /// normalizer for [`Linnet::text_language`] with
+    /// `params.allow_digits_passthrough`. Pure and cheap (tens of
+    /// microseconds for a sentence); the single funnel every text entry
+    /// point goes through, so a caller can see, log or edit what the model
+    /// will say and feed it back with `normalize` off.
+    pub fn normalize_text(&self, text: &str, params: &SynthParams) -> String {
+        if !params.normalize {
+            return text.to_string();
+        }
+        match self.text_normalizer() {
+            Some(norm) => norm.normalize(text, params.allow_digits_passthrough),
+            None => text.to_string(),
+        }
     }
 
     /// Offline decode of `[T × latent_dim]` codec-space latents into
@@ -444,8 +539,9 @@ impl<'m> Session<'m> {
         })
     }
 
-    /// Tokenize `text` and run the prefix through the trunk. Resets any
-    /// previous utterance; the voice part of the prefix is kept
+    /// Normalize `text` ([`Linnet::normalize_text`] with this session's
+    /// params), tokenize it and run the prefix through the trunk. Resets
+    /// any previous utterance; the voice part of the prefix is kept
     /// ([`Session::voice_kept`]), so only the text rows run, and the KV
     /// caches grow when the new text needs more room. On an error the
     /// session is not primed (`step` returns `None`) until a later prime
@@ -454,11 +550,13 @@ impl<'m> Session<'m> {
         if text.trim().is_empty() {
             return Err(Error::Invalid("empty input: the text is blank".into()));
         }
-        let tokens = self.model.tokenize(text);
+        let spoken = self.model.normalize_text(text, &self.params);
+        let tokens = self.model.tokenize(&spoken);
         self.prime_tokens(&tokens)
     }
 
-    /// Like [`Session::prime`] with ready-made token ids.
+    /// Like [`Session::prime`] with ready-made token ids. No text
+    /// normalization happens here: the ids are used as given.
     pub fn prime_tokens(&mut self, tokens: &[u32]) -> Result<()> {
         if tokens.is_empty() {
             return Err(Error::Invalid("empty input: the text produced no tokens".into()));

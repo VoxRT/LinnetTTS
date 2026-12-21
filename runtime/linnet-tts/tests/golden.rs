@@ -96,6 +96,7 @@ fn goldens() -> Vec<Golden> {
                 eos_threshold: meta["eos_threshold"].as_f64().unwrap() as f32,
                 seed: meta["seed"].as_u64().unwrap(),
                 threads: 1,
+                ..SynthParams::default()
             },
             n_steps,
             eos_fired: meta["eos_fired"].as_bool().unwrap(),

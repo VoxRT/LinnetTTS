@@ -12,6 +12,11 @@ The heavy lifting happens in the native extension ``linnet_tts._native``
 
     for chunk in model.session(voice).primed("Streaming works too."):
         play(chunk)                                          # 80 ms per chunk
+
+Text is normalized before it is tokenized (numbers, dates, money and units are
+spelled out in the model's language, ``Model.language``); pass
+``normalize=False`` to ``synthesize`` / ``session`` to say a text exactly as
+given, and ``Model.normalize_text`` shows what the model will say.
 """
 
 from __future__ import annotations
@@ -24,7 +29,9 @@ import numpy as np
 from . import _native
 
 __version__: str = _native.__version__
-__all__ = ["Model", "Voice", "Session", "__version__"]
+#: Version of the text normalizer's contract (the golden vectors it reproduces).
+__textnorm_version__: str = _native.__textnorm_version__
+__all__ = ["Model", "Voice", "Session", "__version__", "__textnorm_version__"]
 
 _PathLike = Union[str, "os.PathLike[str]"]  # str or pathlib.Path
 
@@ -98,7 +105,8 @@ class Session:
         self._s = native
 
     def prime(self, text: str) -> "Session":
-        """Tokenize ``text`` and run the prefix. Resets any previous utterance.
+        """Normalize ``text`` (per the session's ``normalize`` / ``allow_digits_passthrough``),
+        tokenize it and run the prefix. Resets any previous utterance.
 
         The voice part of the prefix stays in the session from its first prime
         (or from a prepared voice), so a re-prime runs only the text rows.
@@ -109,7 +117,7 @@ class Session:
     primed = prime  # fluent alias: ``for chunk in model.session(voice).primed(text)``
 
     def prime_tokens(self, tokens) -> "Session":
-        """Run the prefix from ready-made SentencePiece token ids."""
+        """Run the prefix from ready-made SentencePiece token ids (no text normalization)."""
         self._s.prime_tokens([int(t) for t in tokens])
         return self
 
@@ -180,7 +188,38 @@ class Model:
         return self._m.output_delay
 
     def tokenize(self, text: str) -> list:
+        """SentencePiece token ids of ``text`` as given (no normalization; see ``normalize_text``)."""
         return list(self._m.tokenize(text))
+
+    @property
+    def language(self) -> str:
+        """Language the text normalizer runs for: the weight file's ``lang`` (``"en"`` when it
+        declares none, as the v1 and v2 releases) or what ``set_language`` set."""
+        return self._m.language
+
+    def set_language(self, lang: str) -> None:
+        """Normalize text for ``lang`` from now on (BCP-47; the primary subtag picks the rules, so
+        ``"en-US"`` and ``"en"`` are the same). Applies to existing and future sessions at their
+        next prime. An unknown language raises ``ValueError`` and changes nothing."""
+        self._m.set_language(str(lang))
+
+    @property
+    def has_text_normalizer(self) -> bool:
+        """True when this build has normalization rules for ``language``; otherwise text is
+        tokenized as given whatever ``normalize`` says."""
+        return self._m.has_text_normalizer
+
+    @property
+    def tokenizer_sha256(self) -> Optional[str]:
+        """SHA-256 the weight file declares for its tokenizer (``tokenizer_sha256``), or ``None``."""
+        return self._m.tokenizer_sha256
+
+    def normalize_text(self, text: str, normalize: bool = True, allow_digits_passthrough: bool = False) -> str:
+        """The text ``synthesize`` / ``Session.prime`` would tokenize for ``text`` with these flags:
+        numbers, dates, money, units and the like spelled out in ``language``; with
+        ``normalize=False`` the text itself. Cheap (tens of microseconds); pass the result back
+        with ``normalize=False`` to say exactly that."""
+        return self._m.normalize_text(text, normalize=bool(normalize), allow_digits_passthrough=bool(allow_digits_passthrough))
 
     @property
     def threads(self) -> int:
@@ -227,12 +266,16 @@ class Model:
         eos_threshold: Optional[float] = None,
         seed: int = 0,
         threads: int = 0,
+        normalize: bool = True,
+        allow_digits_passthrough: bool = False,
     ) -> np.ndarray:
         """Whole utterance as a float32 array at ``sample_rate``.
 
         ``cfg`` and ``eos_threshold`` default to the values the weight file declares
         (``default_cfg``, ``default_eos_threshold``). ``threads``: 1 = single-threaded,
-        0 = automatic; the result does not depend on it.
+        0 = automatic; the result does not depend on it. ``normalize`` runs the text
+        normalizer first (``normalize_text``); ``allow_digits_passthrough`` leaves digit runs
+        the rules did not cover as digits instead of reading them one by one.
         """
         data = self._m.synthesize(
             text,
@@ -243,6 +286,8 @@ class Model:
             eos_threshold=eos_threshold,
             seed=seed,
             threads=_threads(threads),
+            normalize=bool(normalize),
+            allow_digits_passthrough=bool(allow_digits_passthrough),
         )
         return _to_array(data)
 
@@ -255,9 +300,12 @@ class Model:
         eos_threshold: Optional[float] = None,
         seed: int = 0,
         threads: int = 0,
+        normalize: bool = True,
+        allow_digits_passthrough: bool = False,
     ) -> Session:
         """Streaming session for ``voice``; call ``prime(text)`` then iterate. ``cfg`` and
-        ``eos_threshold`` default to the weight file's values."""
+        ``eos_threshold`` default to the weight file's values; ``normalize`` and
+        ``allow_digits_passthrough`` as in ``synthesize`` (applied by every ``prime``)."""
         return Session(
             self._m.session(
                 voice._v,
@@ -267,6 +315,8 @@ class Model:
                 eos_threshold=eos_threshold,
                 seed=seed,
                 threads=_threads(threads),
+                normalize=bool(normalize),
+                allow_digits_passthrough=bool(allow_digits_passthrough),
             )
         )
 
