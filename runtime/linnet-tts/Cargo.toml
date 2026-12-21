@@ -23,3 +23,6 @@ force-scalar = ["linnet-ops/force-scalar"]
 
 [[example]]
 name = "synth"
+
+[[example]]
+name = "textnorm"

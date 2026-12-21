@@ -39,6 +39,9 @@ on; we can usually cover the others.
 
 - Rust: `cd runtime && cargo test --release` runs the suite including the golden comparison against `tests/goldens/`
   (a missing input skips a golden test; `cargo test -- --nocapture` shows the `SKIPPED` line).
+- Text normalizer: `pytest tests/textnorm` (Python reference) and `cargo test -p linnet-tts textnorm` (runtime); before a
+  release also the differential test `tools/textnorm_diff.py --fuzz 20000 --seed 1` (see `tests/textnorm/README.md`),
+  which must report zero mismatches between the two implementations.
 - Python wheel: `cd bindings/python && maturin build --release`, install the wheel, then `pytest bindings/python/tests`.
 - PyTorch package: `pip install ./python`, then `pytest tests/test_ref_goldens.py` with `LINNET_WEIGHTS` pointing at the
   `weights-v1` fp32 file and `LINNET_TOKENIZER` at the tokenizer (the `ref` vectors were recorded with the v1 LM; see

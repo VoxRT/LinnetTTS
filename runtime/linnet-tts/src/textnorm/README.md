@@ -114,16 +114,32 @@ cargo test -p linnet-tts textnorm -- --nocapture   # shows the PENDING lines of 
 * Unit tests inside the modules cover the character tables, the sanitizer passes, the data
   readers and the API contract without any language module.
 
-### Differential test (how the core was validated; `tools/` script to follow)
+### Differential test
 
-The language-independent stages were checked against the reference on 1 241 inputs
-(all golden inputs of both languages, the Python fuzz set and extra markup cases):
+`tools/textnorm_diff.py` runs the same inputs through the Python reference and through this
+port, for every language and both values of `allow_digits_passthrough`, and prints every byte
+difference. The port is driven through `examples/textnorm.rs`, a line filter that reads one JSON
+string per line on stdin and writes the normalized text as one JSON string per line (so line
+breaks and quotes inside the inputs round-trip). The input set is every golden `input` and
+`expected` of both languages, every string literal of `tests/textnorm/test_regressions.py` and
+a seeded fuzz set from the generator of `tests/textnorm/test_invariants.py`:
+
+```sh
+cd runtime && cargo build --release -p linnet-tts --example textnorm
+cd .. && python3 tools/textnorm_diff.py --fuzz 20000 --seed 1 --timing
+```
+
+Zero mismatches is the requirement before a release; `--timing` adds the throughput of both
+implementations (inputs per second, microseconds per character), `--lang CODE` restricts the
+run, `--show K` sets how many mismatches are printed. Exit code 1 on any difference.
+
+The language-independent stages were first validated the same way at a finer grain, on 1 241
+inputs (all golden inputs of both languages, the Python fuzz set and extra markup cases):
 `sanitize` (text, `line_starts`, `raw_fallback`), `tokenize`, `left_words` and `right_text` at
 every token index - zero differences. The scanner, the range pass and the reassembly were then
-checked on 4 158 inputs per language pair by running both implementations with the **real
-reference hooks** (throwaway Rust ports of `EnglishHooks`/`GermanHooks`) and a *dump
-verbalizer* that renders every record and its `SpanContext` as canonical JSON instead of words;
-the end-to-end strings were identical, so span boundaries, records, contexts, consumed dots,
-range unification, capitalization and dot restoration all agree. The planned `tools/` script
-automates this recipe: a Python driver writes `{input, out}` JSON lines with the dump
-verbalizer, a Rust test binary replays them.
+checked on 4 158 inputs per language pair by running both implementations with the real
+reference hooks and a *dump verbalizer* that renders every record and its `SpanContext` as
+canonical JSON instead of words; the end-to-end strings were identical, so span boundaries,
+records, contexts, consumed dots, range unification, capitalization and dot restoration all
+agree. Those throwaway harnesses are not kept; the end-to-end script above is the maintained
+check.

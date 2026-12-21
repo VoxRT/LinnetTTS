@@ -45,3 +45,22 @@ the same files in its own test suite.
 
 Changing a vector changes the contract: bump `TEXTNORM_VERSION` in the Python package and the
 runtime together.
+
+## Differential test
+
+`tools/textnorm_diff.py` feeds the same inputs to the Python reference and to the Rust runtime
+(through the example binary `runtime/linnet-tts/examples/textnorm.rs`, a JSON-Lines filter) for
+every language and both values of `allow_digits_passthrough`, and lists every byte difference.
+Inputs: every `input` and `expected` of these vectors (each language's vectors go to both
+languages), every string literal of `test_regressions.py`, and a seeded structured fuzz set from
+the generator in `test_invariants.py`. It is part of the pre-release checks and must report zero
+mismatches:
+
+```sh
+(cd runtime && cargo build --release -p linnet-tts --example textnorm)
+python3 tools/textnorm_diff.py --fuzz 20000 --seed 1 --timing
+```
+
+`--timing` adds the throughput of both implementations (inputs per second and microseconds per
+character); `--lang CODE` restricts the run, `--show K` the number of mismatches printed. Exit
+code 1 on any mismatch.
