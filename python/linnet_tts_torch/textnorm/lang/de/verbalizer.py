@@ -51,9 +51,9 @@ class GermanVerbalizer(Verbalizer):
         super().__init__(patterns, lexicon)
         self.words = NumberWords(lexicon)
         self.percent_stem: str = lexicon["percent_stem"]
-        year_cfg = patterns.get("year", {})
-        self.two_digit_year: str = year_cfg.get("two_digit_year", "cardinal")
-        self.two_digit_pivot: int = int(year_cfg.get("two_digit_pivot", 49))
+        year_cfg = patterns["year"]
+        self.two_digit_year: str = year_cfg["two_digit_year"]
+        self.two_digit_pivot: int = int(year_cfg["two_digit_pivot"])
         self.units: dict[str, list[str]] = lexicon["units"]
         self.one_dat: dict[str, str] = lexicon["one_dat"]
         self.months: list[str] = lexicon["months"]

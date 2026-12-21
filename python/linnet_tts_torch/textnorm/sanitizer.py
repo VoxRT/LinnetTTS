@@ -298,40 +298,47 @@ def _reduce_links(text: str) -> str:
 
 
 def _strip_line_markers(text: str) -> str:
-    """Remove list/heading/quote markers at the start of every line. Applied until the line no
-    longer changes, so that the pass is a fixed point (``- - 4`` -> ``4`` in one call)."""
+    """Remove list/heading/quote markers at the start of every line. A run of markers goes in
+    one forward scan (``- - 4`` -> ``4``), so the result is a fixed point of this function and
+    the time is linear in the line length."""
     out: list[str] = []
     for line_no, line in enumerate(text.split("\n")):
         if line_no:
             out.append("\n")
+        # leading spaces stay; each marker found after them is skipped and the scan goes on
+        # behind it, where further spaces and markers may follow
+        n = len(line)
+        i = 0
         while True:
-            stripped = _strip_one_line_marker(line)
-            if stripped == line:
+            start = i
+            while i < n and line[i] == " ":
+                i += 1
+            out.append(line[start:i])
+            skip = _line_marker_len(line, i)
+            if skip == 0:
                 break
-            line = stripped
-        out.append(line)
+            i = min(i + skip, n)
+        out.append(line[i:])
     return "".join(out)
 
 
-def _strip_one_line_marker(line: str) -> str:
-    i = 0
+def _line_marker_len(line: str, i: int) -> int:
+    """Length of the marker at ``line[i:]`` (the marker and the space after it), ``0`` when
+    there is none."""
     n = len(line)
-    while i < n and line[i] == " ":
-        i += 1
-    lead = line[:i]
-    rest = line[i:]
-    if rest.startswith("#"):
-        j = 0
-        while j < len(rest) and rest[j] == "#" and j < 6:
+    if i >= n:
+        return 0
+    if line[i] == "#":
+        j = i
+        while j < n and line[j] == "#" and j - i < 6:
             j += 1
         # ``# text`` or a heading marker alone on its line (``#`` followed by a line break)
-        if j == len(rest) or rest[j] == " ":
-            return lead + rest[j + 1:]
-        return line
-    marker = _CHAR_MAP.get(rest[0], rest[0]) if rest else ""
-    if marker in _LINE_MARKERS and (len(rest) == 1 or rest[1] == " "):
-        return lead + rest[2:]
-    return line
+        return j - i + 1 if j == n or line[j] == " " else 0
+    # a Unicode hyphen of the character map counts as ``-``
+    marker = _CHAR_MAP.get(line[i], line[i])
+    if marker in _LINE_MARKERS and (i + 1 == n or line[i + 1] == " "):
+        return 2
+    return 0
 
 
 def _strip_emphasis(text: str) -> str:

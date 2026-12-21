@@ -20,8 +20,11 @@
 
 use super::classes::{text_in, Guard, CLOSING_PUNCT, OPENING_PUNCT, SENTENCE_FINAL};
 use super::lang::LanguageModule;
-use super::scanner::{left_words, right_text, Span, NBSP};
+use super::scanner::{left_words, right_text, Span};
 use super::tokens::{capitalize_first, is_alnum, Token, TokenKind};
+
+/// The no-break space the sanitizer leaves between digits, as a token text.
+const NBSP_TEXT: &str = "\u{00A0}";
 
 /// Build the output text.
 ///
@@ -76,7 +79,7 @@ pub fn assemble(
             pieces.push(' ');
             trailing_alnum = false;
         } else {
-            let txt: &str = if tok.text == NBSP.to_string() { " " } else { &tok.text };
+            let txt: &str = if tok.text == NBSP_TEXT { " " } else { &tok.text };
             let first = txt.chars().next().expect("non-empty token");
             if trailing_alnum && is_alnum(first) {
                 pieces.push(' ');

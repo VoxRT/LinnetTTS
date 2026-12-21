@@ -11,9 +11,6 @@
 //!
 //! Plus the public API contract. The fuzz generator uses the same token lists as the Python
 //! test but its own small PRNG, so the two fuzz sets differ; both exercise the same shapes.
-//!
-//! While a language module is still a stub, every per-language test reports PENDING through
-//! `pending_language_stub` and asserts the stub error; nothing is skipped silently.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -66,6 +63,8 @@ const PATHOLOGICAL_INPUTS: &[(&str, &str, &str)] = &[
     ("enum_lines", "1. a\n", ""),
     ("letter_digit_lines", "x 5\n", ""),
     ("leading_space_row", " 5", ""),
+    // one line of list markers: the marker pass must not rebuild the line per marker
+    ("marker_row", "- ", ""),
 ];
 const PATHOLOGICAL_KB: (usize, usize) = (5, 10);
 const SCALING_RATIO_BOUND: f64 = 2.5;
@@ -142,16 +141,8 @@ fn best_seconds(norm: &Normalizer, text: &str) -> (f64, String) {
     (best, out)
 }
 
-/// The language module is not ported yet: say so loudly and return `None`.
-fn normalizer_or_pending(lang: &str, what: &str) -> Option<Normalizer> {
-    match Normalizer::new(lang) {
-        Ok(norm) => Some(norm),
-        Err(err) => {
-            assert!(matches!(err, TextNormError::NotImplemented(code) if code == lang), "{lang}: unexpected error {err}");
-            eprintln!("PENDING: textnorm language {lang:?} is a stub; invariant {what:?} not checked ({err})");
-            None
-        }
-    }
+fn normalizer(lang: &str) -> Normalizer {
+    Normalizer::new(lang).unwrap_or_else(|e| panic!("{lang}: {e}"))
 }
 
 #[test]
@@ -160,23 +151,18 @@ fn textnorm_api_contract() {
     assert_eq!(available_languages(), &["de", "en"]);
     assert!(matches!(normalize("5", "xx", false), Err(TextNormError::UnknownLanguage { .. })));
     assert!(matches!(Normalizer::new("tlh"), Err(TextNormError::UnknownLanguage { .. })));
-    // BCP-47 tags are reduced to the primary subtag (also while the modules are stubs)
+    // BCP-47 tags are reduced to the primary subtag
     for (tag, code) in [("en-US", "en"), ("de_AT", "de")] {
-        match Normalizer::new(tag) {
-            Ok(norm) => {
-                assert_eq!(norm.code(), code);
-                assert_eq!(norm.version(), TEXTNORM_VERSION);
-            }
-            Err(TextNormError::NotImplemented(c)) => assert_eq!(c, code),
-            Err(err) => panic!("{tag}: {err}"),
-        }
+        let norm = normalizer(tag);
+        assert_eq!(norm.code(), code);
+        assert_eq!(norm.version(), TEXTNORM_VERSION);
     }
 }
 
 #[test]
 fn textnorm_no_digits_in_output() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "no digits") else { continue };
+        let norm = normalizer(lang);
         for text in inputs(lang) {
             let out = norm.normalize(&text, false);
             if has_digit(&out) {
@@ -193,7 +179,7 @@ fn textnorm_no_digits_in_output() {
 #[test]
 fn textnorm_non_empty_output() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "non-empty") else { continue };
+        let norm = normalizer(lang);
         for text in inputs(lang) {
             let out = norm.normalize(&text, false);
             if has_letter_or_digit(&text) {
@@ -206,7 +192,7 @@ fn textnorm_non_empty_output() {
 #[test]
 fn textnorm_idempotence() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "idempotence") else { continue };
+        let norm = normalizer(lang);
         for text in inputs(lang) {
             let once = norm.normalize(&text, false);
             let twice = norm.normalize(&once, false);
@@ -218,7 +204,7 @@ fn textnorm_idempotence() {
 #[test]
 fn textnorm_sentence_final_punctuation_preserved() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "final punctuation") else { continue };
+        let norm = normalizer(lang);
         for input in golden_inputs(lang) {
             let text = input.trim_end();
             let Some(last) = text.chars().last() else { continue };
@@ -233,7 +219,7 @@ fn textnorm_sentence_final_punctuation_preserved() {
 #[test]
 fn textnorm_passthrough_flag_keeps_output_speakable() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "passthrough") else { continue };
+        let norm = normalizer(lang);
         for text in inputs(lang).into_iter().take(40) {
             let out = norm.normalize(&text, true);
             if has_letter_or_digit(&text) {
@@ -246,7 +232,7 @@ fn textnorm_passthrough_flag_keeps_output_speakable() {
 #[test]
 fn textnorm_pathological_inputs_stay_fast() {
     for lang in available_languages() {
-        let Some(norm) = normalizer_or_pending(lang, "scaling") else { continue };
+        let norm = normalizer(lang);
         for (name, unit, tail) in PATHOLOGICAL_INPUTS {
             let (small, out_small) = best_seconds(&norm, &pathological_text(unit, tail, PATHOLOGICAL_KB.0));
             let (large, out_large) = best_seconds(&norm, &pathological_text(unit, tail, PATHOLOGICAL_KB.1));

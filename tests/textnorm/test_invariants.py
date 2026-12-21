@@ -54,6 +54,8 @@ PATHOLOGICAL_INPUTS = {
     "enum_lines": ("1. a\n", ""),
     "letter_digit_lines": ("x 5\n", ""),
     "leading_space_row": (" 5", ""),
+    # one line of list markers: the marker pass must not rebuild the line per marker
+    "marker_row": ("- ", ""),
 }
 # One slope for both timing tests: the golden mix must stay under it per kilobyte, and the larger
 # pathological input under ``PATHOLOGICAL_KB[1] * MAX_MS_PER_KB`` (400 ms) as a loose absolute cap.

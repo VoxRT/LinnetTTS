@@ -338,65 +338,60 @@ fn reduce_links(text: &[char]) -> Vec<char> {
     out
 }
 
-/// Remove list/heading/quote markers at the start of every line. Applied until the line no
-/// longer changes, so that the pass is a fixed point (`- - 4` -> `4` in one call).
+/// Remove list/heading/quote markers at the start of every line. A run of markers goes in one
+/// forward scan (`- - 4` -> `4`), so the result is a fixed point of this function and the time
+/// is linear in the line length.
 fn strip_line_markers(text: &[char]) -> Vec<char> {
     let mut out = Vec::with_capacity(text.len());
     for (line_no, line) in text.split(|&c| c == '\n').enumerate() {
         if line_no > 0 {
             out.push('\n');
         }
-        let mut line = line.to_vec();
+        // leading spaces stay; each marker found after them is skipped and the scan goes on
+        // behind it, where further spaces and markers may follow
+        let n = line.len();
+        let mut i = 0;
         loop {
-            let stripped = strip_one_line_marker(&line);
-            if stripped == line {
+            let start = i;
+            while i < n && line[i] == ' ' {
+                i += 1;
+            }
+            out.extend_from_slice(&line[start..i]);
+            let skip = line_marker_len(line, i);
+            if skip == 0 {
                 break;
             }
-            line = stripped;
+            i = (i + skip).min(n);
         }
-        out.extend_from_slice(&line);
+        out.extend_from_slice(&line[i..]);
     }
     out
 }
 
-fn strip_one_line_marker(line: &[char]) -> Vec<char> {
+/// Length of the marker at `line[i..]` (the marker and the space after it), `0` when there is
+/// none.
+fn line_marker_len(line: &[char], i: usize) -> usize {
     let n = line.len();
-    let mut i = 0;
-    while i < n && line[i] == ' ' {
-        i += 1;
+    if i >= n {
+        return 0;
     }
-    let lead = &line[..i];
-    let rest = &line[i..];
-    if rest.first() == Some(&'#') {
-        let mut j = 0;
-        while j < rest.len() && rest[j] == '#' && j < 6 {
+    if line[i] == '#' {
+        let mut j = i;
+        while j < n && line[j] == '#' && j - i < 6 {
             j += 1;
         }
         // `# text` or a heading marker alone on its line (`#` followed by a line break)
-        if j == rest.len() || rest[j] == ' ' {
-            let mut out = lead.to_vec();
-            if j + 1 < rest.len() {
-                out.extend_from_slice(&rest[j + 1..]);
-            }
-            return out;
-        }
-        return line.to_vec();
+        return if j == n || line[j] == ' ' { j - i + 1 } else { 0 };
     }
-    if let Some(&first) = rest.first() {
-        // a Unicode hyphen of the character map counts as `-`
-        let marker: Vec<char> = match char_map(first) {
-            Some(mapped) => mapped.chars().collect(),
-            None => vec![first],
-        };
-        if marker.len() == 1 && LINE_MARKERS.contains(&marker[0]) && (rest.len() == 1 || rest[1] == ' ') {
-            let mut out = lead.to_vec();
-            if rest.len() > 2 {
-                out.extend_from_slice(&rest[2..]);
-            }
-            return out;
-        }
+    // a Unicode hyphen of the character map counts as `-`
+    let marker: Vec<char> = match char_map(line[i]) {
+        Some(mapped) => mapped.chars().collect(),
+        None => vec![line[i]],
+    };
+    if marker.len() == 1 && LINE_MARKERS.contains(&marker[0]) && (i + 1 == n || line[i + 1] == ' ') {
+        return 2;
     }
-    line.to_vec()
+    0
 }
 
 fn strip_emphasis(text: &[char]) -> Vec<char> {

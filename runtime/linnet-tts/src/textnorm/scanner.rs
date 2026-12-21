@@ -18,13 +18,14 @@
 //! knowledge comes from the tables and the [`LangHooks`]; nothing here tests the language code.
 //!
 //! [`SpanFinder`] holds the per-language configuration only; every call to [`SpanFinder::find`]
-//! runs on a private [`Pass`] object (the `_Pass` of the reference), so one finder may be used
+//! runs on a private `Pass` object (the `_Pass` of the reference), so one finder may be used
 //! from several threads. The pass precomputes, in linear time, everything a matcher would
 //! otherwise have to re-walk: the digit-group chains, the hyphen and dot chains, the arithmetic
 //! rows and the features of every non-space run. Method names follow the reference without the
 //! leading underscore (`_match_date` -> `match_date`).
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use super::classes::*;
 use super::data::{DateOrder, DayMarker, Lexicon, Patterns};
@@ -239,7 +240,6 @@ impl SurfaceSet {
         }
         set
     }
-
 }
 
 /// Per-language scanner configuration (read once from the tables) plus [`SpanFinder::find`].
@@ -465,7 +465,7 @@ struct Pass<'a> {
     n_enum_lines: usize,
     /// Words before the span start currently being matched (computed once per start).
     left_start: usize,
-    left_cache: Vec<String>,
+    left_cache: Rc<[String]>,
     left_known: bool,
     prev_word: Vec<Option<usize>>,
     /// Memoized `parse_number` results per token index (outer `None` = not computed yet).
@@ -505,7 +505,7 @@ impl<'a> Pass<'a> {
             n,
             n_enum_lines: 0,
             left_start: 0,
-            left_cache: Vec::new(),
+            left_cache: Rc::from(Vec::new()),
             left_known: false,
             prev_word: Vec::new(),
             num_cache: vec![None; n],
@@ -543,7 +543,6 @@ impl<'a> Pass<'a> {
                 continue;
             }
             self.left_start = i;
-            self.left_cache.clear();
             self.left_known = false;
             let kind = match tok.kind {
                 TokenKind::Digit => StartKind::Digit,
@@ -906,8 +905,9 @@ impl<'a> Pass<'a> {
     }
 
     /// `SpanContext.left` of the span start being matched, computed on first use from the
-    /// `prev_word` chain (same result as [`left_words`]).
-    fn left(&mut self) -> Vec<String> {
+    /// `prev_word` chain (same result as [`left_words`]) and shared by every matcher of that
+    /// start.
+    fn left(&mut self) -> Rc<[String]> {
         if !self.left_known {
             let start = self.left_start;
             let floor = start.saturating_sub(LEFT_WINDOW);
@@ -922,7 +922,7 @@ impl<'a> Pass<'a> {
                 let t = &self.tokens[idx];
                 k = if t.text == "." && t.kind == TokenKind::Punct { self.prev_word[idx - 1] } else { self.prev_word[idx] };
             }
-            self.left_cache = words;
+            self.left_cache = Rc::from(words);
             self.left_known = true;
         }
         self.left_cache.clone()
@@ -930,7 +930,7 @@ impl<'a> Pass<'a> {
 
     fn context(&mut self, start: usize, end: usize) -> SpanContext {
         SpanContext {
-            left: self.left(),
+            left: self.left().to_vec(),
             right: self.right_text(end),
             line_start: self.is_line_start(self.tokens[start].start),
             n_enum_lines: self.n_enum_lines,
@@ -2155,7 +2155,7 @@ impl<'a> Pass<'a> {
         // attached letters (glue "") and hyphen chains (glue "-")
         if self.is_letter(j) {
             if apostrophe {
-                return self.suffix_match(k, &parsed, num, "", j, &left, true);
+                return self.suffix_match(k, &parsed, num, "", j, true);
             }
             // `4x4` / `1920x1080`: a letter operator between digits (data: non_year_operators)
             if self.cfg.non_year_operators.contains(self.tt(j)) && self.is_digit(j + 1) && num.frac.is_none() {
@@ -2168,7 +2168,7 @@ impl<'a> Pass<'a> {
                 let suffix = self.tt(j).to_string();
                 return Some(Match::new(j + 1, Record::Ordinal(Ordinal { value: num, case, date_day: false, suffix })));
             }
-            return self.suffix_match(k, &parsed, num, "", j, &left, false);
+            return self.suffix_match(k, &parsed, num, "", j, false);
         }
         if apostrophe {
             return None;
@@ -2182,7 +2182,7 @@ impl<'a> Pass<'a> {
             }
         }
         if self.is_punct_text(j, "-") && self.is_letter(j + 1) {
-            if let Some(m) = self.suffix_match(k, &parsed, num.clone(), "-", j + 1, &left, false) {
+            if let Some(m) = self.suffix_match(k, &parsed, num.clone(), "-", j + 1, false) {
                 return Some(m);
             }
         }
@@ -2291,17 +2291,8 @@ impl<'a> Pass<'a> {
         false
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn suffix_match(
-        &mut self,
-        k: usize,
-        parsed: &NumParse,
-        num: Num,
-        glue: &str,
-        chain_start: usize,
-        left: &[String],
-        apostrophe: bool,
-    ) -> Option<Match> {
+    fn suffix_match(&mut self, k: usize, parsed: &NumParse, num: Num, glue: &str, chain_start: usize, apostrophe: bool) -> Option<Match> {
+        let left = self.left();
         let (chain, chain_end) = self.letter_chain(chain_start);
         let number_text = if apostrophe { format!("'{}", parsed.text) } else { parsed.text.clone() };
         let suffix = self.hooks.attached_suffix(&number_text, glue, &chain);
@@ -2310,7 +2301,7 @@ impl<'a> Pass<'a> {
                 if apostrophe || glue == "-" {
                     return None;
                 }
-                let record = self.classify_bare(num, k, parsed.end, left);
+                let record = self.classify_bare(num, k, parsed.end, &left);
                 Some(Match::new(parsed.end, record))
             }
             SuffixKind::Unit => {
@@ -2339,7 +2330,7 @@ impl<'a> Pass<'a> {
             SuffixKind::Identifier => {
                 if num.frac.is_some() || num.grouped || num.sign != Sign::None || apostrophe {
                     // only a plain digit run can be the numeric part of an identifier
-                    let record = self.classify_bare(num, k, parsed.end, left);
+                    let record = self.classify_bare(num, k, parsed.end, &left);
                     return Some(Match::new(parsed.end, record));
                 }
                 let mut parts = vec![IdentifierPart::new(IdentifierPartKind::Digits, &parsed.text)];

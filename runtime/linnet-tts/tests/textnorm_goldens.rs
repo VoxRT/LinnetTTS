@@ -1,13 +1,9 @@
 //! Golden vectors of the text normalizer: `tests/textnorm/<lang>.jsonl` at the repository
 //! root, shared with the Python reference. Every vector must come out byte-identical.
-//!
-//! While a language module is still a stub, [`pending_language_stub`] reports the vectors as
-//! PENDING on stderr (visible with `cargo test -- --nocapture`) and asserts that the failure is
-//! exactly the stub error; nothing is skipped silently and no vector counts as passed.
 
 use std::path::{Path, PathBuf};
 
-use linnet_tts::textnorm::{available_languages, Normalizer, TextNormError};
+use linnet_tts::textnorm::{available_languages, Normalizer};
 
 #[derive(serde::Deserialize)]
 struct Vector {
@@ -31,23 +27,10 @@ fn load_vectors(lang: &str) -> Vec<Vector> {
         .collect()
 }
 
-/// The language module is not ported yet: say so loudly and return. Replace nothing here when
-/// the module lands; the test below starts comparing vectors on its own.
-fn pending_language_stub(lang: &str, n_vectors: usize, err: &TextNormError) {
-    assert!(matches!(err, TextNormError::NotImplemented(code) if *code == lang), "{lang}: unexpected error {err}");
-    eprintln!("PENDING: textnorm language {lang:?} is a stub; {n_vectors} golden vectors not compared ({err})");
-}
-
 fn check_language(lang: &str) {
     let vectors = load_vectors(lang);
     assert!(!vectors.is_empty(), "no vectors for {lang}");
-    let norm = match Normalizer::new(lang) {
-        Ok(norm) => norm,
-        Err(err) => {
-            pending_language_stub(lang, vectors.len(), &err);
-            return;
-        }
-    };
+    let norm = Normalizer::new(lang).unwrap_or_else(|e| panic!("{lang}: {e}"));
     let mut failures = Vec::new();
     for v in &vectors {
         let got = norm.normalize(&v.input, false);

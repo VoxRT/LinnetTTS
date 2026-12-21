@@ -52,10 +52,6 @@ fn set_of(words: &[String]) -> HashSet<String> {
 }
 
 pub struct GermanHooks {
-    #[allow(dead_code)]
-    patterns: Arc<Patterns>,
-    #[allow(dead_code)]
-    lexicon: Arc<Lexicon>,
     percent_stem: String,
     decade_suffixes: HashSet<String>,
     coordinators: HashSet<String>,
@@ -84,7 +80,7 @@ pub struct GermanHooks {
 }
 
 impl GermanHooks {
-    pub fn new(patterns: Arc<Patterns>, lexicon: Arc<Lexicon>) -> Result<Self, TextNormError> {
+    pub fn new(_patterns: Arc<Patterns>, lexicon: Arc<Lexicon>) -> Result<Self, TextNormError> {
         let extra: DeExtra = lexicon.extra_as()?;
         let mut month_abbr: HashSet<String> = lexicon.month_abbr.keys().cloned().collect();
         for key in lexicon.month_abbr.keys() {
@@ -139,8 +135,6 @@ impl GermanHooks {
             dotted_keep,
             one_bound: extra.one_bound.clone(),
             one,
-            patterns,
-            lexicon,
         })
     }
 

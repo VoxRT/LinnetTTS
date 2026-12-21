@@ -338,3 +338,48 @@ def test_two_digit_year_flag_is_read_by_both_languages() -> None:
     assert get_language("de").patterns["year"]["two_digit_year"] == "cardinal"
     _check("en", "on 5/6/24", "on May sixth, twenty twenty four")
     _check("de", "am 5.6.24", "am fünften Juni vierundzwanzig")
+
+# ---------------------------------------------------------------- r4 (Rust port): digit runs beyond 128 bits
+LONG_DIGIT_RUNS = [
+    ("de", "1234567890123456789012345678901234567890 km",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzig Kilometer"),
+    ("de", "1234567890123456789012345678901234567890 €",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzig Euro"),
+    ("de", "1234567890123456789012345678901234567890 %",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzig Prozent"),
+    ("de", "1234567890123456789012345678901234567890,50 €",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzig Euro fünfzig"),
+    ("de", "1234567890123456789012345678901234567890 Mio.",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzig Millionen."),
+    ("de", "1234567890123456789012345678901234567890er",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunziger"),
+    ("de", "1234567890123456789012345678901234567890prozentig",
+     "Sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzigprozentig"),
+    ("de", "am 1234567890123456789012345678901234567890. Mai",
+     "am sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen fünfhundertsiebenundsechzigtausendachthundertneunzigsten Mai"),
+    ("de", "999999999999999999999999999999999999999 km",
+     "Neunhundertneunundneunzig Billionen neunhundertneunundneunzig Milliarden neunhundertneunundneunzig Millionen neunhundertneunundneunzigtausendneunhundertneunundneunzig Kilometer"),
+    ("de", "999999999999999999999999999999999999999 €",
+     "Neunhundertneunundneunzig Billionen neunhundertneunundneunzig Milliarden neunhundertneunundneunzig Millionen neunhundertneunundneunzigtausendneunhundertneunundneunzig Euro"),
+    ("de", "999999999999999999999999999999999999999 %",
+     "Neunhundertneunundneunzig Billionen neunhundertneunundneunzig Milliarden neunhundertneunundneunzig Millionen neunhundertneunundneunzigtausendneunhundertneunundneunzig Prozent"),
+    ("en", "1234567890123456789012345678901234567890 km",
+     "One two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero kilometers"),
+    ("en", "$1234567890123456789012345678901234567890.50",
+     "One two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero dollars and fifty cents"),
+    ("en", "1234567890123456789012345678901234567890%",
+     "One two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero percent"),
+    ("en", "1234567890123456789012345678901234567890th",
+     "One two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zero one two three four five six seven eight nine zeroth"),
+    ("en", "999999999999999999999999999999999999999 km",
+     "Nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine kilometers"),
+]
+
+
+@pytest.mark.parametrize("lang,text,expected", LONG_DIGIT_RUNS)
+def test_long_digit_runs_spell_like_the_reference(lang: str, text: str, expected: str) -> None:
+    """A German cardinal of any length is spelled from its digits: the groups above the largest
+    scale word fall away (``(n // 10**exp) % 1000``) and the rest is read as usual, so a 40-digit
+    amount reads like its last fifteen digits. The Rust port once saturated at 128 bits here;
+    both implementations are pinned to this output. English reads such runs digit by digit."""
+    _check(lang, text, expected)

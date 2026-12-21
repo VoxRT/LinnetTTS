@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-use super::numbers::{parse_int, pow10, NumberWords};
+use super::numbers::{Nat, NumberWords};
 use super::{DeExtra, ScaleWord};
 use crate::textnorm::classes::{
     Cardinal, Case, Date, Decimal, Digits, FractionGlyph, Identifier, IdentifierPartKind, Joiner,
@@ -51,7 +51,7 @@ pub struct GermanVerbalizer {
     words: NumberWords,
     percent_stem: String,
     two_digit_year: TwoDigitYear,
-    two_digit_pivot: u128,
+    two_digit_pivot: u64,
     one_dat: BTreeMap<String, String>,
     ordinal_default_ending: String,
     ordinal_date_default_ending: String,
@@ -77,7 +77,7 @@ impl GermanVerbalizer {
             words,
             percent_stem: extra.percent_stem.clone(),
             two_digit_year: patterns.year.two_digit_year,
-            two_digit_pivot: patterns.year.two_digit_pivot as u128,
+            two_digit_pivot: u64::from(patterns.year.two_digit_pivot),
             one_dat: extra.one_dat.clone(),
             ordinal_default_ending: extra.ordinal_default_ending.clone(),
             ordinal_date_default_ending: extra.ordinal_date_default_ending.clone(),
@@ -95,8 +95,8 @@ impl GermanVerbalizer {
         self.sign_prefix(num.sign)
     }
 
-    fn int(&self, num: &Num) -> u128 {
-        parse_int(&num.digits)
+    fn int(&self, num: &Num) -> Nat {
+        Nat::parse(&num.digits)
     }
 
     fn is_plain_one(&self, num: &Num) -> bool {
@@ -127,23 +127,23 @@ impl GermanVerbalizer {
         let n = self.int(num);
         if let Some(exp) = num.scale_exp {
             let scale = match scale {
-                None => return self.sign(num) + &self.words.cardinal(n.saturating_mul(pow10(exp)), lead_ein, true),
+                None => return self.sign(num) + &self.words.cardinal(&n.times_pow10(exp), lead_ein, true),
                 Some(scale) => scale,
             };
-            if n == 1 {
+            if n.is_one() {
                 return self.sign(num) + &scale.one;
             }
-            return format!("{}{} {}", self.sign(num), self.words.cardinal(n, lead_ein, true), scale.many);
+            return format!("{}{} {}", self.sign(num), self.words.cardinal(&n, lead_ein, true), scale.many);
         }
-        if n == 1 {
+        if n.is_one() {
             let one = if one_word.is_empty() { self.words.ones[1].as_str() } else { one_word };
             return self.sign(num) + one;
         }
-        self.sign(num) + &self.words.cardinal(n, lead_ein, true)
+        self.sign(num) + &self.words.cardinal(&n, lead_ein, true)
     }
 
     fn decimal_body(&self, num: &Num) -> String {
-        let head = self.words.cardinal(self.int(num), true, true);
+        let head = self.words.cardinal(&self.int(num), true, true);
         let frac = num.frac.as_deref().unwrap_or("");
         let mut text = format!("{head} {} {}", self.decimal_word, self.frac_words(frac));
         match self.scale(num.scale_exp) {
@@ -161,7 +161,7 @@ impl GermanVerbalizer {
         text
     }
 
-    fn ordinal_word(&self, n: u128, case: Case, date_day: bool, lead_ein: bool) -> String {
+    fn ordinal_word(&self, n: &Nat, case: Case, date_day: bool, lead_ein: bool) -> String {
         let ending = if date_day {
             match case {
                 Case::Dat => "en",
@@ -183,21 +183,22 @@ impl GermanVerbalizer {
     fn year_text(&self, text: &str) -> String {
         let len = text.chars().count();
         if len == 4 {
-            return self.words.year(parse_int(text));
+            return self.words.year(&Nat::parse(text));
         }
         if len == 2 && self.two_digit_year == TwoDigitYear::Expand {
-            let value = parse_int(text);
-            let century: u128 = if value <= self.two_digit_pivot { 2000 } else { 1900 };
-            return self.words.year(century + value);
+            // two digits always fit
+            let value = Nat::parse(text).small().unwrap_or(0);
+            let century: u64 = if value <= self.two_digit_pivot { 2000 } else { 1900 };
+            return self.words.year(&Nat::from_u64(century + value));
         }
-        self.words.cardinal(parse_int(text), true, true)
+        self.words.cardinal(&Nat::parse(text), true, true)
     }
 
-    fn minor(&self, minor: u128, forms: &serde_json::Value) -> String {
+    fn minor(&self, minor: u64, forms: &serde_json::Value) -> String {
         if minor == 1 {
             return form_req(forms, "minor_one").to_string();
         }
-        format!("{} {}", self.words.cardinal(minor, true, true), form_req(forms, "minor_many"))
+        format!("{} {}", self.words.cardinal(&Nat::from_u64(minor), true, true), form_req(forms, "minor_many"))
     }
 
     // -- codes (telephone and version use the `Verbalizer` defaults) ------------------------
@@ -240,7 +241,7 @@ impl Verbalizer for GermanVerbalizer {
     }
 
     fn ordinal(&self, rec: &Ordinal, _ctx: &SpanContext) -> String {
-        self.sign(&rec.value) + &self.ordinal_word(self.int(&rec.value), rec.case, rec.date_day, true)
+        self.sign(&rec.value) + &self.ordinal_word(&self.int(&rec.value), rec.case, rec.date_day, true)
     }
 
     fn decimal(&self, rec: &Decimal, _ctx: &SpanContext) -> String {
@@ -248,7 +249,7 @@ impl Verbalizer for GermanVerbalizer {
     }
 
     fn year(&self, rec: &Year, _ctx: &SpanContext) -> String {
-        self.sign(&rec.value) + &self.words.year(self.int(&rec.value))
+        self.sign(&rec.value) + &self.words.year(&self.int(&rec.value))
     }
 
     fn digits(&self, rec: &Digits, _ctx: &SpanContext) -> String {
@@ -286,7 +287,7 @@ impl Verbalizer for GermanVerbalizer {
                 if self.is_plain_one(num) {
                     return sign + form_req(forms, "one");
                 }
-                return format!("{sign}{} {many}", self.words.cardinal(self.int(num), true, true));
+                return format!("{sign}{} {many}", self.words.cardinal(&self.int(num), true, true));
             }
             Some(frac) => frac,
         };
@@ -298,17 +299,18 @@ impl Verbalizer for GermanVerbalizer {
             return format!("{sign}{} {many}", self.decimal_body(num));
         }
         let whole = self.int(num);
-        let minor = parse_int(&frac);
-        if whole == 0 {
+        // exactly two digits here
+        let minor = Nat::parse(&frac).small().unwrap_or(0);
+        if whole.is_zero() {
             if minor == 0 {
                 return format!("{sign}{} {many}", self.words.ones[0]);
             }
             return sign + &self.minor(minor, forms);
         }
-        let head = if whole == 1 {
+        let head = if whole.is_one() {
             form_req(forms, "one").to_string()
         } else {
-            format!("{} {many}", self.words.cardinal(whole, true, true))
+            format!("{} {many}", self.words.cardinal(&whole, true, true))
         };
         if minor == 0 {
             return sign + &head;
@@ -316,7 +318,7 @@ impl Verbalizer for GermanVerbalizer {
         if minor < 10 {
             return format!("{sign}{head} {}", self.minor(minor, forms));
         }
-        format!("{sign}{head} {}", self.words.cardinal(minor, true, true))
+        format!("{sign}{head} {}", self.words.cardinal(&Nat::from_u64(minor), true, true))
     }
 
     fn measure(&self, rec: &Measure, _ctx: &SpanContext) -> String {
@@ -336,7 +338,7 @@ impl Verbalizer for GermanVerbalizer {
     // -- dates and times ---------------------------------------------------------------------
 
     fn date(&self, rec: &Date, _ctx: &SpanContext) -> String {
-        let day = self.ordinal_word(parse_int(&rec.day), rec.case, true, true);
+        let day = self.ordinal_word(&Nat::parse(&rec.day), rec.case, true, true);
         let month = self.lexicon.months.get((rec.month as usize).wrapping_sub(1)).map(String::as_str).unwrap_or("");
         let mut text = format!("{day} {month}");
         if let Some(year) = &rec.year {
@@ -353,28 +355,28 @@ impl Verbalizer for GermanVerbalizer {
                 [(Some(rec.hour.as_str()), "Stunden"), (rec.minute.as_deref(), "Minuten"), (rec.second.as_deref(), "Sekunden")];
             for (value, unit) in fields {
                 let n = match value {
-                    Some(v) if !v.is_empty() => parse_int(v),
-                    _ => 0,
+                    Some(v) if !v.is_empty() => Nat::parse(v),
+                    _ => Nat::from_u64(0),
                 };
-                if n == 0 {
+                if n.is_zero() {
                     continue;
                 }
                 let (one, many) = self.unit_forms(unit);
-                parts.push(if n == 1 { one.to_string() } else { format!("{} {many}", self.words.cardinal(n, true, true)) });
+                parts.push(if n.is_one() { one.to_string() } else { format!("{} {many}", self.words.cardinal(&n, true, true)) });
             }
             if parts.is_empty() {
                 return format!("{} {}", self.words.ones[0], self.unit_forms("Sekunden").1);
             }
             return parts.join(" ");
         }
-        let hour = parse_int(&rec.hour);
-        let hour_word = if hour == 1 { self.words.one_bound.clone() } else { self.words.cardinal(hour, true, true) };
+        let hour = Nat::parse(&rec.hour);
+        let hour_word = if hour.is_one() { self.words.one_bound.clone() } else { self.words.cardinal(&hour, true, true) };
         let mut text = format!("{hour_word} {}", self.time_word);
         if let Some(minute) = &rec.minute {
-            let m = parse_int(minute);
-            if m != 0 {
+            let m = Nat::parse(minute);
+            if !m.is_zero() {
                 text.push(' ');
-                text.push_str(&self.words.cardinal(m, true, true));
+                text.push_str(&self.words.cardinal(&m, true, true));
             }
         }
         text
@@ -413,10 +415,10 @@ impl Verbalizer for GermanVerbalizer {
         let num = &rec.value;
         if sfx.kind == SuffixKind::Decade {
             let n = self.int(num);
-            let base = if num.digits.chars().count() == 4 && (1100..=2099).contains(&n) {
-                self.words.year(n)
+            let base = if num.digits.chars().count() == 4 && n.small().is_some_and(|v| (1100..=2099).contains(&v)) {
+                self.words.year(&n)
             } else {
-                self.words.cardinal(n, false, true)
+                self.words.cardinal(&n, false, true)
             };
             let mut text = format!("{base}er{}", sfx.ending);
             if !sfx.elements.is_empty() {
@@ -477,7 +479,7 @@ impl Verbalizer for GermanVerbalizer {
             }
             Some(tail) => tail,
         };
-        let whole_words = self.words.cardinal(self.int(whole), true, false);
+        let whole_words = self.words.cardinal(&self.int(whole), true, false);
         self.sign(whole) + &whole_words + tail
     }
 

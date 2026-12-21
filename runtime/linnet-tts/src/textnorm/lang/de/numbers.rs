@@ -12,31 +12,97 @@
 //! (`Hundert-Meter-Lauf`, `hundertprozentig`). An inner one is always `ein`
 //! (`eintausendeinhundert`).
 //!
-//! Numbers are `u128`: the reference works with unbounded Python integers, and the scanner
-//! never hands the verbalizer more than fifteen digits plus a scale exponent of at most
-//! twelve, so the arithmetic below cannot overflow for any record the core produces;
-//! [`parse_int`] saturates on longer digit strings instead of panicking.
+//! The reference works with unbounded Python integers, and a digit run of any length can reach
+//! the verbalizer (`1234567890123456789012345678901234567890 km` is a MEASURE). Numbers are
+//! therefore kept as decimal digit strings ([`Nat`]) and the few operations the spelling needs
+//! (`(n // 10**exp) % 1000`, `n % 10**k`, `n * 10**exp`) are done on the digits, so that the
+//! result is the reference's for every length: digits above the largest scale word are dropped
+//! by `% 1000` exactly as there.
 
 use std::collections::BTreeMap;
 
 use super::{DeExtra, ScaleWord};
 
-/// `int(digits)` of the reference for a digit string, `0` for `""`; saturates at `u128::MAX`.
-pub fn parse_int(digits: &str) -> u128 {
-    let mut n: u128 = 0;
-    for ch in digits.chars() {
-        let d = ch.to_digit(10).unwrap_or(0) as u128;
-        n = n.saturating_mul(10).saturating_add(d);
-    }
-    n
-}
+/// A non-negative integer of any length as its canonical decimal digits (`"0"` for zero, no
+/// leading zeros): `int(digits)` of the reference, which has no upper bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Nat(String);
 
-/// `10 ** exp` saturating at `u128::MAX`.
-pub fn pow10(exp: i32) -> u128 {
-    if exp < 0 {
-        return 1;
+impl Nat {
+    /// `int(digits)` for an ASCII digit string; `0` for `""`, and a non-digit (which the
+    /// scanner never passes) counts as `0`.
+    pub fn parse(digits: &str) -> Nat {
+        let canonical: String = digits
+            .chars()
+            .map(|ch| if ch.is_ascii_digit() { ch } else { '0' })
+            .skip_while(|&ch| ch == '0')
+            .collect();
+        if canonical.is_empty() {
+            Nat("0".to_string())
+        } else {
+            Nat(canonical)
+        }
     }
-    10u128.saturating_pow(exp as u32)
+
+    pub fn from_u64(n: u64) -> Nat {
+        Nat(n.to_string())
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.0 == "0"
+    }
+
+    pub fn is_one(&self) -> bool {
+        self.0 == "1"
+    }
+
+    /// The value when it has at most eighteen digits (fits `u64`), else `None`.
+    pub fn small(&self) -> Option<u64> {
+        if self.0.len() <= 18 {
+            self.0.parse().ok()
+        } else {
+            None
+        }
+    }
+
+    /// `n * 10**exp`; `exp <= 0` leaves the number unchanged.
+    pub fn times_pow10(&self, exp: i32) -> Nat {
+        if self.is_zero() || exp <= 0 {
+            return self.clone();
+        }
+        let mut digits = self.0.clone();
+        digits.extend(std::iter::repeat_n('0', exp as usize));
+        Nat(digits)
+    }
+
+    /// `(n // 10**exp) % 1000`: the three digits that end `exp` places before the last one.
+    pub fn group(&self, exp: i32) -> u64 {
+        let exp = exp.max(0) as usize;
+        let len = self.0.len();
+        if exp >= len {
+            return 0;
+        }
+        let end = len - exp;
+        let start = end.saturating_sub(3);
+        self.0[start..end].parse().unwrap_or(0)
+    }
+
+    /// `n % 10**k` for `k <= 18`: the last `k` digits.
+    pub fn low(&self, k: usize) -> u64 {
+        let start = self.0.len().saturating_sub(k);
+        self.0[start..].parse().unwrap_or(0)
+    }
+
+    /// `n - n % 10**k`: the last `k` digits replaced by zeros.
+    pub fn without_low(&self, k: usize) -> Nat {
+        let len = self.0.len();
+        if k >= len {
+            return Nat("0".to_string());
+        }
+        let mut digits = self.0[..len - k].to_string();
+        digits.extend(std::iter::repeat_n('0', k));
+        Nat(digits)
+    }
 }
 
 /// Table-driven spelling of German numbers (`NumberWords` in the reference).
@@ -85,20 +151,22 @@ impl NumberWords {
 
     /// Words for a non-negative integer. `final_` is false when the number continues inside a
     /// larger word (`ein` instead of `eins` for 1).
-    pub fn cardinal(&self, n: u128, lead_ein: bool, final_: bool) -> String {
-        if n == 0 {
+    pub fn cardinal(&self, n: &Nat, lead_ein: bool, final_: bool) -> String {
+        if n.is_zero() {
             return self.one(0).to_string();
         }
-        if n == 1 {
+        if n.is_one() {
             return if final_ { self.one(1).to_string() } else { self.one_bound.clone() };
         }
-        if n < 1_000_000 {
-            return self.below_million(n, lead_ein, final_);
+        if let Some(value) = n.small() {
+            if value < 1_000_000 {
+                return self.below_million(value, lead_ein, final_);
+            }
         }
         let mut parts: Vec<String> = Vec::new();
         let mut first = true;
         for scale in &self.scales {
-            let count = (n / pow10(scale.exp)) % 1000;
+            let count = n.group(scale.exp);
             if count == 0 {
                 continue;
             }
@@ -110,14 +178,14 @@ impl NumberWords {
             }
             first = false;
         }
-        let rest = n % 1_000_000;
+        let rest = n.low(6);
         if rest != 0 {
             parts.push(self.below_million(rest, true, final_));
         }
         parts.join(" ")
     }
 
-    fn below_million(&self, n: u128, lead_ein: bool, final_: bool) -> String {
+    fn below_million(&self, n: u64, lead_ein: bool, final_: bool) -> String {
         let thousands = n / 1000;
         let rest = n % 1000;
         let mut word = String::new();
@@ -137,7 +205,7 @@ impl NumberWords {
         word
     }
 
-    fn below_thousand(&self, n: u128, lead_ein: bool, final_: bool) -> String {
+    fn below_thousand(&self, n: u64, lead_ein: bool, final_: bool) -> String {
         let h = n / 100;
         let r = n % 100;
         let mut word = String::new();
@@ -157,7 +225,7 @@ impl NumberWords {
         word
     }
 
-    fn below_hundred(&self, n: u128, final_: bool) -> String {
+    fn below_hundred(&self, n: u64, final_: bool) -> String {
         if n == 1 {
             return if final_ { self.one(1).to_string() } else { self.one_bound.clone() };
         }
@@ -177,17 +245,19 @@ impl NumberWords {
     // -- ordinals ----------------------------------------------------------------------------
 
     /// Stem without ending: `erst`, `zweit`, `zwanzigst`, `einhunderterst`.
-    pub fn ordinal_stem(&self, n: u128, lead_ein: bool) -> String {
-        if n < 20 {
-            if let Some(stem) = self.ordinal_stems.get(&n.to_string()) {
-                return stem.clone();
+    pub fn ordinal_stem(&self, n: &Nat, lead_ein: bool) -> String {
+        if let Some(value) = n.small() {
+            if value < 20 {
+                if let Some(stem) = self.ordinal_stems.get(&value.to_string()) {
+                    return stem.clone();
+                }
+                return self.one(value as usize).to_string() + &self.suffix_lt20;
             }
-            return self.one(n as usize).to_string() + &self.suffix_lt20;
         }
-        let last = n % 100;
+        let last = n.low(2);
         if (1..20).contains(&last) {
-            let head = self.cardinal(n - last, lead_ein, false);
-            return head + &self.ordinal_stem(last, true);
+            let head = self.cardinal(&n.without_low(2), lead_ein, false);
+            return head + &self.ordinal_stem(&Nat::from_u64(last), true);
         }
         self.cardinal(n, lead_ein, false) + &self.suffix_ge20
     }
@@ -196,17 +266,19 @@ impl NumberWords {
 
     /// `1066` -> `tausendsechsundsechzig`, `1999` -> `neunzehnhundertneunundneunzig`,
     /// `2019` -> `zweitausendneunzehn` (cardinal).
-    pub fn year(&self, y: u128) -> String {
-        if (1000..=1099).contains(&y) {
-            let rest = y - 1000;
-            let tail = if rest != 0 { self.below_hundred(rest, true) } else { String::new() };
-            return self.thousand.clone() + &tail;
-        }
-        if (1100..=1999).contains(&y) {
-            let hh = y / 100;
-            let rest = y % 100;
-            let tail = if rest != 0 { self.below_hundred(rest, true) } else { String::new() };
-            return self.below_hundred(hh, false) + &self.hundred + &tail;
+    pub fn year(&self, y: &Nat) -> String {
+        if let Some(value) = y.small() {
+            if (1000..=1099).contains(&value) {
+                let rest = value - 1000;
+                let tail = if rest != 0 { self.below_hundred(rest, true) } else { String::new() };
+                return self.thousand.clone() + &tail;
+            }
+            if (1100..=1999).contains(&value) {
+                let hh = value / 100;
+                let rest = value % 100;
+                let tail = if rest != 0 { self.below_hundred(rest, true) } else { String::new() };
+                return self.below_hundred(hh, false) + &self.hundred + &tail;
+            }
         }
         self.cardinal(y, true, true)
     }
@@ -219,5 +291,64 @@ impl NumberWords {
             Some(d) => self.one(d as usize),
             None => "",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::textnorm::data::load_tables;
+
+    fn words() -> NumberWords {
+        let (_, lexicon) = load_tables("de").expect("de tables");
+        NumberWords::new(&lexicon.extra_as::<DeExtra>().expect("de extra"))
+    }
+
+    #[test]
+    fn nat_digit_arithmetic() {
+        let n = Nat::parse("1234567890123456789012345678901234567890");
+        assert_eq!(n.group(12), 678);
+        assert_eq!(n.group(9), 901);
+        assert_eq!(n.group(6), 234);
+        assert_eq!(n.group(39), 1);
+        assert_eq!(n.group(40), 0);
+        assert_eq!(n.low(6), 567_890);
+        assert_eq!(n.low(2), 90);
+        assert_eq!(n.small(), None);
+        assert_eq!(Nat::parse("0012").small(), Some(12));
+        assert_eq!(Nat::parse(""), Nat::from_u64(0));
+        assert_eq!(Nat::parse("000"), Nat::from_u64(0));
+        assert_eq!(Nat::parse("7").times_pow10(3), Nat::from_u64(7000));
+        assert_eq!(Nat::parse("0").times_pow10(3), Nat::from_u64(0));
+        assert_eq!(Nat::parse("1234567").without_low(2), Nat::from_u64(1_234_500));
+        assert_eq!(Nat::parse("12").without_low(2), Nat::from_u64(0));
+        assert!(Nat::parse("1").is_one() && Nat::parse("0").is_zero());
+    }
+
+    #[test]
+    fn cardinals_of_any_length() {
+        let w = words();
+        assert_eq!(w.cardinal(&Nat::parse("0"), true, true), "null");
+        assert_eq!(w.cardinal(&Nat::parse("1"), true, true), "eins");
+        assert_eq!(w.cardinal(&Nat::parse("1"), true, false), "ein");
+        assert_eq!(w.cardinal(&Nat::parse("4721"), true, true), "viertausendsiebenhunderteinundzwanzig");
+        assert_eq!(w.cardinal(&Nat::parse("1100"), false, true), "tausendeinhundert");
+        assert_eq!(w.cardinal(&Nat::parse("2500000"), true, true), "zwei Millionen fünfhunderttausend");
+        // digits above the largest scale word fall away, as `(n // 10**exp) % 1000` does
+        assert_eq!(
+            w.cardinal(&Nat::parse("1234567890123456789012345678901234567890"), true, true),
+            "sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen \
+             fünfhundertsiebenundsechzigtausendachthundertneunzig"
+        );
+        assert_eq!(
+            w.ordinal_stem(&Nat::parse("1234567890123456789012345678901234567890"), true),
+            "sechshundertachtundsiebzig Billionen neunhundertein Milliarden zweihundertvierunddreißig Millionen \
+             fünfhundertsiebenundsechzigtausendachthundertneunzigst"
+        );
+        assert_eq!(w.ordinal_stem(&Nat::parse("101"), true), "einhunderterst");
+        assert_eq!(w.ordinal_stem(&Nat::parse("20"), true), "zwanzigst");
+        assert_eq!(w.year(&Nat::parse("1066")), "tausendsechsundsechzig");
+        assert_eq!(w.year(&Nat::parse("1999")), "neunzehnhundertneunundneunzig");
+        assert_eq!(w.year(&Nat::parse("2019")), "zweitausendneunzehn");
     }
 }

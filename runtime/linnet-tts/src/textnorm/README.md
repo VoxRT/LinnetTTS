@@ -86,8 +86,8 @@ plus its two data files in the Python package (`data/<code>/patterns.json`, `lex
 4. `build()` is one call: `build_module(code, |p, l| Hooks::new(p, l), |p, l| Verb::new(p, l))`.
    Both constructors receive `Arc<Patterns>` and `Arc<Lexicon>` (the `(patterns, lexicon)` pair
    of the reference constructors).
-5. Run `cargo test -p linnet-tts textnorm`. The golden test switches from PENDING to a real
-   byte comparison the moment `build()` returns `Ok`.
+5. Run `cargo test -p linnet-tts textnorm`; the golden test compares the vectors of every
+   registered language byte for byte.
 
 Conventions the hooks and verbalizer must honour (they are the reference's): `left` is up to two
 words before the span, nearest first, dotted abbreviations keep their dot; `right` is the first
@@ -99,14 +99,15 @@ contains no ASCII digit and is a fixed point of the normalizer.
 
 ```sh
 cd runtime
-cargo test -p linnet-tts textnorm            # unit tests + tests/textnorm_goldens.rs + tests/textnorm_invariants.rs
-cargo test -p linnet-tts textnorm -- --nocapture   # shows the PENDING lines of stub languages
+cargo test -p linnet-tts textnorm   # unit tests + tests/textnorm_{goldens,invariants,regressions}.rs
 ```
 
 * `tests/textnorm_goldens.rs` reads `tests/textnorm/<lang>.jsonl` at the repository root
-  (relative to `CARGO_MANIFEST_DIR`) and asserts byte equality for every vector. While a
-  language is a stub it asserts the stub error and reports the vectors as PENDING on stderr;
-  nothing passes silently.
+  (relative to `CARGO_MANIFEST_DIR`) and asserts byte equality for every vector of every
+  registered language; a language that fails to build fails the test.
+* `tests/textnorm_regressions.rs` pins behaviour fixed by a review finding that the golden
+  vectors do not cover (digit runs beyond 128 bits), with the same expected strings as the
+  matching block of `tests/textnorm/test_regressions.py`.
 * `tests/textnorm_invariants.rs` mirrors `tests/textnorm/test_invariants.py`: no digits,
   non-empty output, idempotence, final punctuation, the public API contract, and the scaling
   check `t(10 kB) / t(5 kB) < 2.5` on the same pathological shapes. The fuzz generator uses the

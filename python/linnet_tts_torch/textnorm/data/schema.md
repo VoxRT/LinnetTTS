@@ -115,10 +115,28 @@ A word may legitimately appear in several DE lists: `seit` is in `case_en` (dati
 ordinal, `seit 3. Mai`), in `case_en_prep_der` (`seit der 3. Runde`), in `unit_dat_left` (`seit 1
 Woche` → `seit einer Woche`) and in `year_left`; each list answers a different question.
 
-A language may add keys freely; a key the core does not know is ignored. The core never
-requires a key that is listed as optional above (`weekday_abbr`, `abbrev_guard_before_digit`);
-every other core key must be present in every language (an empty list or object is fine), which
+A language may add lexicon keys freely; a lexicon key the core does not know is ignored (see
+the reader contract below for `patterns.json`, whose key set is closed). The core never requires
+a key that is listed as optional above (`weekday_abbr`, `abbrev_guard_before_digit`); every
+other core key must be present in every language (an empty list or object is fine), which
 `tests/textnorm/test_regressions.py` checks.
+
+## Reader contract
+
+The two implementations read the same files and must accept and reject the same tables:
+
+* Both check `schema_version` (must be `1`) and `language` (must equal the directory name) in
+  both files; a mismatch is a load error.
+* `patterns.json` is a **closed** key set: every key, at every level, is listed in the table
+  above. The Rust reader rejects an unknown key as a load error (`deny_unknown_fields`); the
+  Python reader ignores it, so a typo would show up only in Rust. Adding a key means adding a
+  reader to both implementations and bumping `schema_version`.
+* `lexicon.json` is **open** at the top level: the core keys are typed, every other top-level
+  key is handed to the language module unread (language-free keys). Inside a core key the
+  shape is fixed (an unknown field inside `currencies.<code>` is an error in Rust, except in
+  the opaque `forms`).
+* `year.two_digit_year` and `year.two_digit_pivot` are required by both verbalizers; neither
+  implementation has a default for them.
 
 ## Matching convention
 

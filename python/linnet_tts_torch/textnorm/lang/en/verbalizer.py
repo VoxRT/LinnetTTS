@@ -49,9 +49,9 @@ class EnglishVerbalizer(Verbalizer):
         self.currencies: dict[str, dict] = dict(lexicon.get("currencies", {}))
         self.symbols: dict[str, str] = dict(lexicon.get("symbols", {}))
         self.oclock: str = lexicon.get("oclock", "o'clock")
-        year_cfg = patterns.get("year", {})
-        self.two_digit_year: str = year_cfg.get("two_digit_year", "expand")
-        self.two_digit_pivot: int = int(year_cfg.get("two_digit_pivot", 49))
+        year_cfg = patterns["year"]
+        self.two_digit_year: str = year_cfg["two_digit_year"]
+        self.two_digit_pivot: int = int(year_cfg["two_digit_pivot"])
         self.the: str = self._connective("the") or "the"
         self.of: str = self._connective("of") or "of"
         self.point: str = self._connective("point") or "point"

@@ -9,6 +9,8 @@ difference. The input set is:
 * every ``input`` and every ``expected`` of the golden vectors ``tests/textnorm/*.jsonl``
   (each language's vectors are fed to *both* languages);
 * every string literal of ``tests/textnorm/test_regressions.py`` (collected with ``ast``);
+* a fixed set of digit runs of 39 to 60 digits with a unit, currency or percent sign (the
+  lengths past 128 bits, where the Rust port once saturated), whatever the regression file holds;
 * ``--fuzz N`` structured fuzz inputs from the generator of ``tests/textnorm/test_invariants.py``
   (its own small generator when that module cannot be imported, e.g. without pytest).
 
@@ -73,6 +75,15 @@ def regression_strings() -> list[str]:
             out.append(node.value)
     return out
 
+
+# Digit runs past 128 bits (39 digits and more), always in the input set.
+_LONG_DIGIT_RUNS = [
+    "9" * 39 + " km", "1234567890123456789012345678901234567890 km", "1234567890123456789012345678901234567890 €",
+    "$1234567890123456789012345678901234567890.50", "1234567890123456789012345678901234567890 %",
+    "1234567890123456789012345678901234567890%", "am 1234567890123456789012345678901234567890. Mai",
+    "1234567890123456789012345678901234567890er", "1234567890123456789012345678901234567890th",
+    "1" + "0" * 59 + " Mio.", "1" + "0" * 59 + " million",
+]
 
 _OWN_TOKENS = [
     "0", "7", "12", "42", "100", "1999", "2026", "12345", "3.5", "0,75", "1.000", "10,000", "1/2",
@@ -197,11 +208,11 @@ def main() -> int:
     golden = golden_strings()
     regress = regression_strings()
     fuzz, fuzz_source = fuzz_strings(args.seed, args.fuzz)
-    inputs = dedupe(golden + regress + fuzz)
+    inputs = dedupe(golden + regress + _LONG_DIGIT_RUNS + fuzz)
     chars = sum(len(t) for t in inputs)
     print(f"textnorm differential test  (TEXTNORM_VERSION {TEXTNORM_VERSION}, languages: {', '.join(langs)})")
-    print(f"inputs: {len(golden)} golden strings + {len(regress)} regression literals + {len(fuzz)} fuzz ({fuzz_source}, seed {args.seed})"
-          f" -> {len(inputs)} distinct, {chars} characters")
+    print(f"inputs: {len(golden)} golden strings + {len(regress)} regression literals + {len(_LONG_DIGIT_RUNS)} long digit runs"
+          f" + {len(fuzz)} fuzz ({fuzz_source}, seed {args.seed}) -> {len(inputs)} distinct, {chars} characters")
     print(f"rust binary: {args.rust_bin}")
     print()
 
