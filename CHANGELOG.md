@@ -39,8 +39,9 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
 ### Changed
 
 - Synthesis input is normalized unless `normalize` is off, so a text with digits, symbols or unit abbreviations is now
-  spoken as words and produces different audio than in 0.3.0 (letters are never rewritten: `Dr.` or `No.` stay as
-  written); a text without them is unchanged, bit for bit (the golden vectors `tests/goldens/{hello,meeting,ref}` hold).
+  spoken as words and produces different audio than in 0.3.0 (standalone words and abbreviations such as `Dr.` or
+  `No.` stay as written; letters that belong to a number span, such as units, currency codes and am/pm, are spoken
+  out); a text without them is unchanged, bit for bit (the golden vectors `tests/goldens/{hello,meeting,ref}` hold).
   To say exactly a text of your own, pass it with `normalize` off;
   `Session::prime_tokens` (Python `Session.prime_tokens`) takes token ids as given and never normalizes. Whitespace runs
   and line breaks collapse to one space, and markup, emoji and letters of non-Latin scripts are dropped: that is the
