@@ -37,8 +37,8 @@ Unicode database: every character class and case table is the explicit table of 
 | `reassembly.py`               | `reassembly.rs`          | 4: `assemble` |
 | `lang/base.py`, `lang/__init__.py` | `lang/mod.rs`       | `Verbalizer` and `LangHooks` traits with the reference default bodies, `SpanContext`, `DotContext`, `LanguageModule`, registry, `build_module` |
 | `data/schema.md`, `data/*/*.json` | `data.rs`            | typed `Patterns` / `Lexicon` readers; the JSON files are embedded with `include_str!` from the Python package (one copy in the repository) |
-| `lang/en/*`                   | `lang/en/mod.rs` (+ `numbers.rs`, `hooks.rs`, `verbalizer.rs`) | English module (stub until ported) |
-| `lang/de/*`                   | `lang/de/mod.rs` (+ `numbers.rs`, `hooks.rs`, `verbalizer.rs`) | German module (stub until ported) |
+| `lang/en/*`                   | `lang/en/mod.rs` (+ `numbers.rs`, `hooks.rs`, `verbalizer.rs`) | English module |
+| `lang/de/*`                   | `lang/de/mod.rs` (+ `numbers.rs`, `hooks.rs`, `verbalizer.rs`) | German module |
 
 ## Port rules
 
