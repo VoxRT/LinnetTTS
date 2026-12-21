@@ -91,12 +91,13 @@ int linnet_threads(const linnet_model *model);
  * language. A weight file that declares a language this library has no rules
  * for is loaded as usual and its text is tokenized as given.
  * linnet_normalize_text writes the text that would be tokenized for `text`
- * under `params` (NULL = defaults) NUL-terminated into out (cap bytes);
- * *out_written always receives the size including the NUL; when it exceeds cap
- * the status is LINNET_ERR_BUFFER_TOO_SMALL and nothing is written, so
- * out = NULL, cap = 0 queries the size. Pure and cheap (tens of microseconds
- * for a sentence). To say exactly a text of your own, pass it with
- * normalize = 0. */
+ * under `params` (NULL = defaults) NUL-terminated into out (cap bytes).
+ * *out_written receives the size including the NUL on LINNET_OK and on
+ * LINNET_ERR_BUFFER_TOO_SMALL (not on an argument error); when the size
+ * exceeds cap the status is LINNET_ERR_BUFFER_TOO_SMALL and nothing is
+ * written, so out = NULL, cap = 0 queries the size. Pure and cheap (tens of
+ * microseconds for a sentence). To say exactly a text of your own, pass it
+ * with normalize = 0. */
 const char *linnet_model_language(const linnet_model *model);
 int linnet_model_set_language(linnet_model *model, const char *lang);
 int linnet_normalize_text(const linnet_model *model, const char *text, const linnet_params *params, char *out,

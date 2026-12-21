@@ -25,10 +25,16 @@
 ## Release checklist
 
 1. `build/set_version.sh X.Y.Z`, update `CHANGELOG.md`, commit and push.
-2. `cd runtime && cargo test --release`; `bindings/linux/build.sh` and `bindings/linux/build.sh --target aarch64-unknown-linux-gnu`.
+2. `cd runtime && cargo test --release`. Differential test of the text normalizer: `cd runtime && cargo build --release
+   -p linnet-tts --example textnorm`, then `python3 tools/textnorm_diff.py --fuzz 20000 --seed 1` from the repository root;
+   it must report zero mismatches. `bindings/linux/build.sh` and `bindings/linux/build.sh --target aarch64-unknown-linux-gnu`.
+   The Kotlin and Swift wrappers compile only on their hosts: with the Android toolchain, `bindings/android/build-native.sh`
+   and `cd bindings/android && ./gradlew :linnet-tts:assembleRelease :sample:assembleDebug`; on a Mac,
+   `bindings/ios/build-xcframework.sh` and `cd bindings/ios/LinnetTTS && LINNET_ASSETS=../../../local swift test -c release`.
 3. Run the `xcframework` workflow (Actions, "Run workflow", version `X.Y.Z`). It builds `LinnetTTS-X.Y.Z.xcframework.zip`
    and attaches it with its SwiftPM checksum to a draft release `vX.Y.Z`.
-4. Put that checksum into `Package.swift` (`let checksum`; `let version` is set by `set_version.sh`), commit, tag `vX.Y.Z`
+4. `Package.swift` needs both values once the xcframework exists: `let checksum` is that checksum and `let version` is
+   `X.Y.Z` (`set_version.sh` sets it in step 1; check it, the binary-target URL is built from it). Commit, tag `vX.Y.Z`
    and push the tag. `release.yml` builds the wheels, the Linux tarballs and the AAR, verifies the checksum in
    `Package.swift` against the draft asset, publishes the wheels to PyPI (trusted publishing; **not reversible**: a version
    can never be re-uploaded), then attaches everything to the release and publishes it with the CHANGELOG section as notes.

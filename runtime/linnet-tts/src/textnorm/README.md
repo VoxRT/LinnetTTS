@@ -23,6 +23,8 @@ shared with the reference; `available_languages()` lists the registered codes (s
 
 Dependencies: `serde` + `serde_json` only (data files), nothing else. No regular expressions, no
 Unicode database: every character class and case table is the explicit table of the reference.
+The `include_str!` paths in `data.rs` reach outside the crate (into the Python package), so
+`cargo package` would not include the tables; the crate is distributed from git, not crates.io.
 
 ## Module map
 

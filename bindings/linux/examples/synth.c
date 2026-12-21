@@ -54,6 +54,7 @@ int main(int argc, char **argv) {
   rc = linnet_normalize_text(model, argv[4], &params, NULL, 0, &spoken_len); /* size query */
   if (rc != LINNET_ERR_BUFFER_TOO_SMALL && rc != LINNET_OK) return fail("normalize (size)", rc);
   char *spoken = malloc(spoken_len);
+  if (!spoken) { perror("malloc"); return 1; }
   if ((rc = linnet_normalize_text(model, argv[4], &params, spoken, spoken_len, &spoken_len)) != LINNET_OK)
     return fail("normalize", rc);
   if (strcmp(spoken, argv[4]) != 0) printf("spoken as: %s\n", spoken);
@@ -63,6 +64,7 @@ int main(int argc, char **argv) {
   size_t per_step = linnet_samples_per_step(model);
   size_t cap = params.max_frames * per_step;
   float *pcm = malloc(cap * sizeof(float));
+  if (!pcm) { perror("malloc"); return 1; }
   size_t n = 0;
 
   double t1 = now_ms();

@@ -49,7 +49,8 @@ model's language before tokenizing it (numbers, dates, times, money, units and t
 `linnet_model_language(model)` returns the tag, `linnet_model_set_language(model, "de")` switches the rules (a BCP-47
 tag; `LINNET_ERR_INVALID_ARG` for a language without rules, nothing changes). `linnet_normalize_text(model, text,
 params, out, cap, &written)` writes what the model will say (`out = NULL, cap = 0` queries the size; `synth.c` prints
-it); `allow_digits_passthrough` 1 leaves digit runs no rule covered as digits instead of reading them one by one.
+it); `allow_digits_passthrough` 1 leaves digit runs no rule covered as digits instead of reading them one by one (a safety
+valve: the shipped rules cover every digit run, so today it changes nothing).
 `linnet_textnorm_version()` is the normalizer's contract version. Details: `docs/text-normalization.md` in the
 repository.
 
@@ -60,6 +61,9 @@ cc -O2 -Iinclude examples/synth.c -Llib -llinnet_tts -Wl,-rpath,'$ORIGIN/lib' -l
 cc -O2 -Iinclude examples/synth.c lib/liblinnet_tts.a -lpthread -ldl -lm -o synth              # static
 cc -O2 -Iinclude examples/stream.c -Llib -llinnet_tts -Wl,-rpath,'$ORIGIN/lib' -lm -o stream    # streaming example
 ```
+
+A program built against a 0.3.x header is not binary-compatible with this library (`linnet_params` grew): rebuild it
+against the 0.4.0 header, and always fill the struct with `linnet_default_params()` first.
 
 Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights"); weight files that declare
 their sampling defaults in the metadata need runtime 0.3.0 or later; text normalization needs 0.4.0 or later.

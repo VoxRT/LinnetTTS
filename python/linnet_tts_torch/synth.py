@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import math
+import string
 
 import dataclasses
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,8 @@ from .tokenizer import Tokenizer
 WEIGHTS_FORMAT = "linnet-tts/1"
 # Language assumed for weight files that do not declare `lang` (the v1 and v2 releases).
 DEFAULT_TEXT_LANGUAGE = "en"
+# Characters a `lang` tag may contain; the same rule as the Rust runtime's `config::text_language`.
+_LANG_TAG_CHARS = frozenset(string.ascii_letters + string.digits + "-_")
 # The codec decoder was trained to reproduce its input delayed by this many samples; the synthesis
 # output is advanced by the same amount (first `OUTPUT_DELAY` samples dropped, zeros appended) so
 # that it lines up with the latent grid.
@@ -33,6 +36,22 @@ def _lm_frames_to_codec(latents: torch.Tensor) -> torch.Tensor:
     """[B, S, 48] LM steps -> [B, 2S, 24] codec frames (first half = even frame, second half = odd)."""
     b, s, d = latents.shape
     return latents.reshape(b, s * 2, d // 2)
+
+
+def text_language_from_metadata(meta: Mapping[str, str]) -> str:
+    """The `lang` key of the weights metadata, trimmed: `DEFAULT_TEXT_LANGUAGE` when the key is absent;
+    `ValueError` when it is present but blank or not a plausible language tag (ASCII letters, digits,
+    `-` and `_`), the same rule and failure as the Rust runtime (`config::text_language`,
+    `Error::Format`)."""
+    raw = meta.get("lang")
+    if raw is None:
+        return DEFAULT_TEXT_LANGUAGE
+    tag = str(raw).strip()
+    if not tag:
+        raise ValueError("weights metadata: lang is blank")
+    if any(c not in _LANG_TAG_CHARS for c in tag):
+        raise ValueError(f"weights metadata: lang {raw!r} is not a language tag")
+    return tag
 
 
 def prepare_text(text: str, normalizer: Normalizer | None, normalize: bool = True,
@@ -85,9 +104,7 @@ class Linnet:
             meta = f.metadata() or {}
         if meta.get("format") != WEIGHTS_FORMAT:
             raise ValueError(f"unexpected weights format {meta.get('format')!r}, want {WEIGHTS_FORMAT!r}")
-        lang = meta.get("lang", DEFAULT_TEXT_LANGUAGE).strip()
-        if not lang:
-            raise ValueError("weights metadata: lang is blank")
+        lang = text_language_from_metadata(meta)
         tokenizer_sha256 = meta.get("tokenizer_sha256")
         if tokenizer_sha256 is not None:
             tokenizer_sha256 = tokenizer_sha256.strip().lower()

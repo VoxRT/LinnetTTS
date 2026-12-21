@@ -77,7 +77,7 @@ public final class LinnetModel: @unchecked Sendable {
         var written = 0
         // First call sizes the result (out = nil, cap = 0 reports the size including the NUL).
         let rc = linnet_normalize_text(handle, text, &p, nil, 0, &written)
-        if rc != LinnetError.bufferTooSmall("").code { try check(rc) }
+        if rc != LINNET_ERR_BUFFER_TOO_SMALL { try check(rc) }
         var buf = [UInt8](repeating: 0, count: max(written, 1))
         try buf.withUnsafeMutableBufferPointer { out in
             try out.withMemoryRebound(to: CChar.self) { cout in
@@ -142,7 +142,7 @@ public final class LinnetModel: @unchecked Sendable {
                 linnet_synthesize(handle, voice.handle, text, &p, buf.baseAddress, buf.count, &written)
             }
             withExtendedLifetime(voice) {}
-            if rc == LinnetError.bufferTooSmall("").code, written > cap {
+            if rc == LINNET_ERR_BUFFER_TOO_SMALL, written > cap {
                 cap = written
                 continue
             }

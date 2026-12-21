@@ -15,7 +15,7 @@ latents from recordings is not part of this release: a voice of your own is made
 | Sample rate | 24 kHz, mono |
 | Latent grid | 25 Hz codec frames (24-dim); LM step 12.5 Hz (48-dim) |
 | Context | voice prompt (the built-in voices: 6 s → 76 LM positions; training used ≈5 s prompts) + text tokens + generated steps, capped by `max_frames` (default 300 steps = 24 s) |
-| Text frontend | SentencePiece unigram, 6000 pieces, no phonemizer. The model itself has no text normalisation; since runtime 0.4.0 the runtime normalizes numbers, dates, times, currency, units and abbreviations to words before tokenization (`docs/text-normalization.md`; English and German rules; off with `normalize` = false) |
+| Text frontend | SentencePiece unigram, 6000 pieces, no phonemizer. The model itself has no text normalisation; since runtime 0.4.0 the runtime spells out numbers, dates, times, currency, units and symbols as words before tokenization (letters are never rewritten: `Dr.` or `No.` stay as written, only unit abbreviations such as km or kg are expanded; `docs/text-normalization.md`; English and German rules; off with `normalize` = false) |
 | Sampling | 1 flow step per frame; `temp` scales the Gaussian draw (default 0.3); classifier-free guidance `cfg` on the trunk output: v2 declares 1.0 (guidance is distilled into the model, one trunk pass per step), v1 ran with 2.0; EOS head |
 | Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime, fp32 reference; v2 declares `default_cfg` / `default_eos_threshold` in the metadata (runtime 0.3.0 or later); optional `lang` and `tokenizer_sha256` keys (runtime 0.4.0 or later reads them; absent in v1 and v2, where the language defaults to English) |
 | Languages | English only |
@@ -160,9 +160,10 @@ More at [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech).
 
 - English only; other languages produce garbage.
 - Numbers, dates, currencies, phone numbers, version strings: the model reads written-out words reliably, raw digit formats only sometimes
-  (for example "1359" or "$19.99" are often misread). The runtime normalizes numbers, dates, times, currency, units and abbreviations to
-  words before tokenization (runtime 0.4.0 or later; `docs/text-normalization.md`); the model itself was trained mostly on written-form
-  text, so passing digits with normalization off reproduces the earlier behaviour. Long runs of digits spoken as digits (with
+  (for example "1359" or "$19.99" are often misread). The runtime spells out numbers, dates, times, currency, units and symbols as words
+  before tokenization (letters are never rewritten; abbreviations other than units stay as written; runtime 0.4.0 or later;
+  `docs/text-normalization.md`); the model itself was trained mostly on written-form text, so passing digits with normalization off
+  reproduces the earlier behaviour. Long runs of digits spoken as digits (with
   normalization off) can keep v2 from stopping until `max_frames`; set `max_frames` to the length you expect.
 - Voice latents: the model is conditioned on a latent of about 5–6 s of clean speech from one speaker, peak-normalised to −3 dBFS (the
   built-in voices: 6 s); short or

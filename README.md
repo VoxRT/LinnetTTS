@@ -193,7 +193,8 @@ without any of these is unchanged. The language comes from the weight file (`lan
 v1 and v2 weights) and can be switched per model (`set_text_language` / `set_language` / `setLanguage`; English and
 German rules ship). `normalize_text` returns what the model will say; the `normalize` parameter (on by default) turns
 the normalizer off for a text you want spoken exactly as given, and `allow_digits_passthrough` leaves digit runs no
-rule covered as digits instead of reading them digit by digit. Rules, examples per language, the data tables and how to
+rule covered as digits instead of reading them digit by digit (a safety valve: the shipped English and German rules
+cover every digit run, so today it changes nothing). Rules, examples per language, the data tables and how to
 add a language: [`docs/text-normalization.md`](docs/text-normalization.md).
 
 ```python

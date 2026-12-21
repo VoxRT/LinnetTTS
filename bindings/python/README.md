@@ -36,7 +36,8 @@ spelled out in the model's language (`model.language`, from the weight file; `"e
 `"The meeting is at 4:30 pm."` is said as written out words. `model.normalize_text(text)` returns what the model will
 say; `normalize=False` on `synthesize` / `session` says a text exactly as given (`model.normalize_text(text, normalize=False)`
 is then the identity); `allow_digits_passthrough=True` leaves digit runs no rule covered as digits instead of reading them
-one by one; `model.set_language("de")` switches the rules (BCP-47 tag, `ValueError` for a language without rules);
+one by one (a safety valve: the shipped rules cover every digit run, so today it changes nothing);
+`model.set_language("de")` switches the rules (BCP-47 tag, `ValueError` for a language without rules);
 `Session.prime_tokens` takes token ids as given and never normalizes. `linnet_tts.__textnorm_version__` is the
 normalizer's contract version. Rules and examples: `docs/text-normalization.md` in the repository.
 

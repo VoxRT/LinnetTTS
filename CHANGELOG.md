@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
-## [0.4.0] - 2026-12-22
+## [0.4.0] - 2026-12-21
 
 ### Added
 
@@ -17,7 +17,8 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
   the reference, the Rust runtime a function-by-function port, and both reproduce the same golden vectors byte for byte
   (`tests/textnorm/*.jsonl`; `tools/textnorm_diff.py` is the differential test). On by default. Two new sampling
   parameters: `normalize` (default on) and `allow_digits_passthrough` (default off: digit runs no rule covered are read
-  digit by digit, so the tokenized text never contains a digit). The language comes from the weight file (`lang` in the
+  digit by digit, so the tokenized text never contains a digit; the flag affects only such runs, and the shipped rules
+  leave none, so it is a safety valve for a rule set that does). The language comes from the weight file (`lang` in the
   metadata, English when absent, as in `weights-v1` and `weights-v2`) and can be overridden per model; an unknown
   language is rejected and changes nothing, so synthesis itself never fails on the language. Names: Rust
   `SynthParams { normalize, allow_digits_passthrough }`, `Linnet::text_language` / `set_text_language` /
@@ -37,16 +38,18 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
 
 ### Changed
 
-- Synthesis input is normalized unless `normalize` is off, so a text with digits, symbols or abbreviations is now spoken
-  as words and produces different audio than in 0.3.0; a text without them is unchanged, bit for bit (the golden vectors
-  `tests/goldens/{hello,meeting,ref}` hold). To say exactly a text of your own, pass it with `normalize` off;
+- Synthesis input is normalized unless `normalize` is off, so a text with digits, symbols or unit abbreviations is now
+  spoken as words and produces different audio than in 0.3.0 (letters are never rewritten: `Dr.` or `No.` stay as
+  written); a text without them is unchanged, bit for bit (the golden vectors `tests/goldens/{hello,meeting,ref}` hold).
+  To say exactly a text of your own, pass it with `normalize` off;
   `Session::prime_tokens` (Python `Session.prime_tokens`) takes token ids as given and never normalizes. Whitespace runs
   and line breaks collapse to one space, and markup, emoji and letters of non-Latin scripts are dropped: that is the
   normalizer's sanitizer stage, and it runs whenever `normalize` is on (a text with nothing speakable left, such as one
   entirely in another script, is passed through untouched; with `normalize` off nothing is touched). `Linnet::tokenize` /
   `Model.tokenize` / `LinnetModel.tokenize` stay the raw tokenizer.
-- C: `linnet_params` has two new trailing fields; fill the struct with `linnet_default_params()` before changing fields
-  (a struct zero-initialised by hand would switch the normalizer off). Kotlin: `SynthParams` has two new constructor
+- C: `linnet_params` has two new trailing fields, so 0.4.0 is not binary-compatible with programs built against the 0.3.x
+  header: rebuild against the 0.4.0 header, and always fill the struct with `linnet_default_params()` before changing
+  fields (a struct zero-initialised by hand would switch the normalizer off). Kotlin: `SynthParams` has two new constructor
   parameters, which changes the JVM signature of the data class (source compatible; recompile against 0.4.0). Swift and
   SwiftPM: the binary target of this version is required, the 0.3.x xcframework lacks `linnet_normalize_text` and the
   new fields. The libraries grow by a few hundred kilobytes for the embedded tables and rules (the wheel from about 0.5 MB to about 0.8 MB).

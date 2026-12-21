@@ -38,7 +38,7 @@ Before the classes run, a sanitizer removes HTML tags and entities, Markdown mar
 hyphens, emoji and letters of other scripts (each with one adjacent space), maps digit shapes of other scripts to
 ASCII, composes combining accents, turns `…` into `...`, typographic apostrophes into `'`, and collapses line breaks
 and repeated spaces into one space. A text with nothing speakable left (for example one written entirely in another
-script) is passed through untouched. After the classes run, a sentence-final dot a span consumed is restored, a
+script) is passed through untouched. After the classes run, a sentence-final dot that a span consumed is restored, a
 span word at a sentence start is capitalised, and any digit run no class covered is read digit by digit, so the
 tokenized text never contains a digit unless `allow_digits_passthrough` is set.
 
@@ -64,8 +64,10 @@ The output of the normalizer is a fixed point: feeding it back changes nothing.
   nothing, so synthesis never fails on the language. The switch applies to every session of the model at its next prime.
 - **`normalize` off** says a text exactly as given: the way to speak a form the rules get wrong, and the way to feed
   back an edited `normalize_text` result. `Session::prime_tokens` (token ids) never normalizes.
-- **`allow_digits_passthrough`** keeps digit runs no class covered as digits for the model to read on its own; the
-  classes still run. The model reads short digit forms acceptably and long ones poorly, so the default is off.
+- **`allow_digits_passthrough`** affects only digit runs that no class covered: off (the default) reads them digit by
+  digit as a last resort, on leaves them as digits for the model; the classes run either way. With the shipped English
+  and German rules every digit run is covered by some class, so today the flag changes nothing; it exists as a safety
+  valve for a rule set that leaves digits over.
 - **Contract version.** `TEXTNORM_VERSION` (`"1"`) changes when the spoken form of some input changes; the golden
   vectors are the contract. The Python reference and the Rust runtime carry the same value.
 

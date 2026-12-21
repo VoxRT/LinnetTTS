@@ -12,7 +12,7 @@
 import Foundation
 import PackageDescription
 
-let version = "0.3.0"
+let version = "0.4.0"
 let checksum = "12ed2188a5a41671819dbcb3351e6b4aae87f2bd592273bb15bdb48ce2b84b78"
 
 let binary: Target = ProcessInfo.processInfo.environment["LINNET_LOCAL_XCFRAMEWORK"] != nil

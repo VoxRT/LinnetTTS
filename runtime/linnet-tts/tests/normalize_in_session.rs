@@ -7,10 +7,11 @@
 //! `LINNET_TOKENIZER`, `LINNET_VOICE`) and skip when they are absent.
 //!
 //! `normalizer_overhead` prints the per-text cost of the normalizer on the
-//! 17 English gate texts (`cargo test --release --test normalize_in_session
-//! -- --nocapture`); it needs no weights.
+//! 17 end-to-end English sentences tagged GATE in the golden set
+//! (`cargo test --release --test normalize_in_session -- --nocapture`); it
+//! needs no weights.
 
-use std::ffi::{CStr, CString};
+use std::ffi::{c_char, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -44,8 +45,8 @@ fn assets() -> Option<(PathBuf, PathBuf, PathBuf)> {
     ))
 }
 
-/// The `GATE` vectors of `tests/textnorm/en.jsonl`: the 17 sentences the
-/// English model was gated on.
+/// The `GATE` vectors of `tests/textnorm/en.jsonl`: the 17 end-to-end
+/// sentences tagged GATE in the golden set.
 fn gate_texts() -> Vec<String> {
     let path = repo_root().join("tests/textnorm/en.jsonl");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -56,7 +57,7 @@ fn gate_texts() -> Vec<String> {
         .filter(|v| v["class"] == "GATE")
         .map(|v| v["input"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(out.len(), 17, "expected the 17 gate texts");
+    assert_eq!(out.len(), 17, "expected the 17 GATE sentences");
     out
 }
 
@@ -161,17 +162,17 @@ fn c_api_normalizes_and_switches_language() {
         );
         let want = "Call me at five P M";
         assert_eq!(need, want.len() + 1);
-        let mut buf = vec![0i8; need];
+        let mut buf = vec![0 as c_char; need];
         assert_eq!(linnet_normalize_text(model, text.as_ptr(), std::ptr::null(), buf.as_mut_ptr(), buf.len(), &mut need), LINNET_OK);
         assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), want);
-        let mut small = vec![0i8; need - 1];
+        let mut small = vec![0 as c_char; need - 1];
         assert_eq!(
             linnet_normalize_text(model, text.as_ptr(), std::ptr::null(), small.as_mut_ptr(), small.len(), &mut need),
             LINNET_ERR_BUFFER_TOO_SMALL
         );
         // normalize = 0 passes the text through.
         p.normalize = 0;
-        let mut buf = vec![0i8; 64];
+        let mut buf = vec![0 as c_char; 64];
         assert_eq!(linnet_normalize_text(model, text.as_ptr(), &p, buf.as_mut_ptr(), buf.len(), &mut need), LINNET_OK);
         assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "Call me at 5 pm");
 
@@ -188,7 +189,7 @@ fn c_api_normalizes_and_switches_language() {
     }
 }
 
-/// Cost of the normalizer per text, release build, on the 17 gate texts
+/// Cost of the normalizer per text, release build, on the 17 GATE sentences
 /// (visible with `--nocapture`). Not an assertion beyond "well under a
 /// millisecond": the synthesis step it precedes takes tens of milliseconds.
 #[test]
@@ -222,8 +223,8 @@ fn normalizer_overhead() {
         with_digits.push(t0.elapsed().as_secs_f64() * 1e6 / iters as f64);
     }
     println!(
-        "normalizer: build {build_ms:.2} ms; 17 gate texts {mean:.1} us/text (min {min:.1}, max {max:.1}); texts with numbers {:?} us",
+        "normalizer: build {build_ms:.2} ms; 17 GATE sentences {mean:.1} us/text (min {min:.1}, max {max:.1}); texts with numbers {:?} us",
         with_digits.iter().map(|v| (v * 10.0).round() / 10.0).collect::<Vec<_>>()
     );
-    assert!(max < 1000.0, "normalizer took {max:.0} us on one gate text");
+    assert!(max < 1000.0, "normalizer took {max:.0} us on one GATE sentence");
 }

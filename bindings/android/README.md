@@ -43,8 +43,9 @@ language before tokenizing it: numbers, dates, times, money, units and the like 
 (`model.language`, from the weight file; `"en"` for the v1 and v2 weights). `model.normalizeText(text)` returns what
 the model will say; `SynthParams(normalize = false)` says a text exactly as given;
 `SynthParams(allowDigitsPassthrough = true)` leaves digit runs no rule covered as digits instead of reading them one
-by one; `model.setLanguage("de")` switches the rules (a BCP-47 tag; `LinnetException` with `INVALID_ARG` for a
-language without rules, nothing changes). `LinnetModel.textnormVersion` is the normalizer's contract version. See
+by one (a safety valve: the shipped rules cover every digit run, so today it changes nothing); `model.setLanguage("de")`
+switches the rules (a BCP-47 tag; `LinnetException` with `INVALID_ARG` for a language without rules, nothing changes).
+`LinnetModel.textnormVersion` is the normalizer's contract version. See
 `docs/text-normalization.md`.
 
 **Prepared voices.** `loadVoice` and `voiceFromNpy` run the voice through the model once and keep the result in the

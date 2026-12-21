@@ -41,7 +41,8 @@ constants of the streaming contract.
 language before tokenizing it: numbers, dates, times, money, units and the like are spelled out (`model.language`,
 from the weight file; `"en"` for the v1 and v2 weights). `try model.normalizeText(text)` returns what the model will
 say; `SynthParams(normalize: false)` says a text exactly as given; `SynthParams(allowDigitsPassthrough: true)` leaves
-digit runs no rule covered as digits instead of reading them one by one; `try model.setLanguage("de")` switches the
+digit runs no rule covered as digits instead of reading them one by one (a safety valve: the shipped rules cover every
+digit run, so today it changes nothing); `try model.setLanguage("de")` switches the
 rules (a BCP-47 tag; `LinnetError.invalidArgument` for a language without rules, nothing changes).
 `LinnetModel.textnormVersion` is the normalizer's contract version. See `docs/text-normalization.md`. The xcframework
 of this version is required: the 0.3.x binary lacks `linnet_normalize_text` and the two new `linnet_params` fields.

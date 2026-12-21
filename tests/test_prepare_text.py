@@ -27,6 +27,7 @@ from linnet_tts_torch import (  # noqa: E402
     __textnorm_version__,
     prepare_text,
 )
+from linnet_tts_torch.synth import text_language_from_metadata  # noqa: E402
 from linnet_tts_torch.textnorm import TEXTNORM_VERSION, Normalizer  # noqa: E402
 
 
@@ -74,6 +75,17 @@ def test_model_language_and_normalize_text(tiny: Linnet):
     assert tiny.language == "de-AT"
     assert tiny.normalize_text("Ich habe 2 Katzen.") == "Ich habe zwei Katzen."
     tiny.set_language("en")
+
+
+def test_text_language_from_metadata():
+    # Same rule as the Rust runtime's `config::text_language`: absent -> default, trimmed, letters /
+    # digits / `-` / `_` only; anything else is a format error, not a silent fallback.
+    assert text_language_from_metadata({}) == DEFAULT_TEXT_LANGUAGE
+    assert text_language_from_metadata({"lang": " de-AT "}) == "de-AT"
+    assert text_language_from_metadata({"lang": "zh_Hans"}) == "zh_Hans"
+    for bad in ["", "   ", "en US", "en/US", "en.US", "d\u00e9", "en,de"]:
+        with pytest.raises(ValueError):
+            text_language_from_metadata({"lang": bad})
 
 
 def test_unsupported_metadata_language_passes_text_through():

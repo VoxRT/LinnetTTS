@@ -53,8 +53,9 @@ command-line build). Nothing is pinned on a device whose cores are all alike, an
 
 Every text entry point of every channel runs the text through the runtime's rule-based normalizer before tokenizing it
 (numbers, dates, times, money, units and the like become words in the model's language; `docs/text-normalization.md`).
-The two parameters are `normalize` (on by default) and `allow_digits_passthrough` (off): Rust `SynthParams`, C
-`linnet_params`, Python keywords, Kotlin `SynthParams(normalize, allowDigitsPassthrough)`, Swift
+The two parameters are `normalize` (on by default) and `allow_digits_passthrough` (off; it affects only digit runs no
+rule covered, and the shipped rules leave none, so today it changes nothing): Rust `SynthParams`, C `linnet_params`,
+Python keywords, Kotlin `SynthParams(normalize, allowDigitsPassthrough)`, Swift
 `SynthParams(normalize:allowDigitsPassthrough:)`. The language comes from the weight file and is read and overridden
 per model: Rust `text_language` / `set_text_language`, C `linnet_model_language` / `linnet_model_set_language`, Python
 `language` / `set_language`, Kotlin `language` / `setLanguage`, Swift `language` / `setLanguage(_:)`. The spoken form is
