@@ -39,7 +39,19 @@ samples; a prepared voice makes the prime pass cost only the text rows, and a re
 
 Parameters (`linnet_params`, pass NULL for defaults): `temp` 0.3, `cfg` and `eos_threshold` from the weight file
 (`linnet_default_params()` returns them; 2.0 / -1.0 for the v1 weights; NAN in the struct also means "the weights' value"),
-`max_frames` 300 (24 s), `seed` 0. The same seed and parameters always give the same audio.
+`max_frames` 300 (24 s), `seed` 0, `normalize` 1, `allow_digits_passthrough` 0. Fill a struct of your own with
+`linnet_default_params()` first and then change what you need, so that fields added in later versions carry their
+defaults. The same seed and parameters always give the same audio.
+
+Text normalization: `linnet_session_prime` and `linnet_synthesize` run the text through a rule-based normalizer for the
+model's language before tokenizing it (numbers, dates, times, money, units and the like are spelled out) unless
+`normalize` is 0. The language comes from the weight file (`lang` in its metadata; `en` for the v1 and v2 weights):
+`linnet_model_language(model)` returns the tag, `linnet_model_set_language(model, "de")` switches the rules (a BCP-47
+tag; `LINNET_ERR_INVALID_ARG` for a language without rules, nothing changes). `linnet_normalize_text(model, text,
+params, out, cap, &written)` writes what the model will say (`out = NULL, cap = 0` queries the size; `synth.c` prints
+it); `allow_digits_passthrough` 1 leaves digit runs no rule covered as digits instead of reading them one by one.
+`linnet_textnorm_version()` is the normalizer's contract version. Details: `docs/text-normalization.md` in the
+repository.
 
 ## Link
 
@@ -50,6 +62,6 @@ cc -O2 -Iinclude examples/stream.c -Llib -llinnet_tts -Wl,-rpath,'$ORIGIN/lib' -
 ```
 
 Model weights are distributed separately (https://github.com/VoxRT/LinnetTTS, "Weights"); weight files that declare
-their sampling defaults in the metadata need runtime 0.3.0 or later.
+their sampling defaults in the metadata need runtime 0.3.0 or later; text normalization needs 0.4.0 or later.
 The code in this archive is Apache-2.0 (see LICENSE), as are the weights, tokenizer and built-in voices of the
 `weights-v1` and `weights-v2` releases; future weights releases state their own license.

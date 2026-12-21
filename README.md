@@ -17,9 +17,10 @@ about brand voices and other arrangements. Open source under Apache-2.0, weights
 3. [Quick start](#quick-start)
 4. [Examples](#examples)
 5. [Custom voices](#custom-voices)
-6. [Performance](#performance), with [a comparison against other CPU TTS models](#compared-with-other-cpu-tts-models)
-7. [Weights](#weights)
-8. [Versioning](#versioning)
+6. [Text normalization](#text-normalization)
+7. [Performance](#performance), with [a comparison against other CPU TTS models](#compared-with-other-cpu-tts-models)
+8. [Weights](#weights)
+9. [Versioning](#versioning)
 
 ## Repository layout
 
@@ -28,7 +29,7 @@ about brand voices and other arrangements. Open source under Apache-2.0, weights
 - `bindings/` — platform wrappers: Android AAR, iOS Swift package (xcframework), Linux C library and Python wheel. Browser (WASM) is deferred to a later release.
 - `build/` — build and packaging scripts.
 - `tests/goldens/` — shared golden vectors; Python and Rust must agree on them.
-- `docs/` — model card, weight container format, streaming contract.
+- `docs/` — model card, weight container format, streaming contract, text normalization.
 
 ## License
 
@@ -71,7 +72,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
 
    `local/` is gitignored: nothing you put there is committed.
 
-2. **Rust runtime.** As a dependency: `linnet-tts = { git = "https://github.com/VoxRT/LinnetTTS", tag = "v0.3.0" }` (the crate
+2. **Rust runtime.** As a dependency: `linnet-tts = { git = "https://github.com/VoxRT/LinnetTTS", tag = "v0.4.0" }` (the crate
    is not on crates.io; see the crate docs with `cargo doc --no-deps` in `runtime/`). The `synth` example takes the weights, the tokenizer, a voice, the text and an output WAV, followed by
    the optional `temp` (0.3), `cfg` (`NaN` = the weights' default), `seed` (0) and `threads` (0 = automatic):
 
@@ -121,7 +122,7 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
      on the GitHub release (`.so`, `.a`, header, `synth.c` and `stream.c` examples)
    - Android (Kotlin): [`bindings/android/`](bindings/android/README.md), AAR `linnet-tts-<version>.aar` on the GitHub release,
      sample app in `bindings/android/sample/`
-   - iOS (Swift; the xcframework also carries a macOS slice for host builds and tests, not a supported product): [`bindings/ios/`](bindings/ios/README.md), `.package(url: "https://github.com/VoxRT/LinnetTTS.git", from: "0.1.0")`,
+   - iOS (Swift; the xcframework also carries a macOS slice for host builds and tests, not a supported product): [`bindings/ios/`](bindings/ios/README.md), `.package(url: "https://github.com/VoxRT/LinnetTTS.git", from: "0.4.0")`,
      SwiftUI sample in `bindings/ios/Sample/`
    - Python: the wheel above ([`bindings/python/`](bindings/python/README.md)); Rust: the `linnet-tts` crate in `runtime/`
 
@@ -156,9 +157,9 @@ files are in `examples/audio/` together with the command that reproduces them.
 | `linnet-en-m1` | Good morning, and welcome back. The meeting starts at nine, and the coffee is already on the table. | [linnet-en-m1_plain.wav](examples/audio/linnet-en-m1_plain.wav) |
 | `linnet-en-m1` | There are 24 students in room 12, and the class starts at 9:30. | [linnet-en-m1_numbers.wav](examples/audio/linnet-en-m1_numbers.wav) |
 
-The model has no text normalisation. Simple digit forms such as the ones above are usually read correctly; dense raw text
-(currency amounts with decimals, percentages, slash or ISO dates, phone numbers, version strings) is sometimes misread or
-cut short, so convert such text to words before synthesis.
+These four were made with runtime 0.1, which passed the digits to the model as written. Since 0.4.0 the runtime
+normalizes the text first ("Text normalization" below), so the second sentence is spoken from
+"There are twenty four students in room twelve, and the class starts at nine thirty." and the audio differs from the file above.
 
 ## Custom voices
 
@@ -180,6 +181,26 @@ side. The runtime stays on-device: the voice file you get back is loaded like th
   Described voices must not imitate a real, identifiable person.
 
 More: [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech) and the [Studio documentation](https://voxrt.com/docs/linnet-tts).
+
+## Text normalization
+
+The model was trained mostly on written-form text and reads words reliably, digits only sometimes, so since 0.4.0 every
+text entry point (Rust `Session::prime` / `synthesize`, C `linnet_session_prime` / `linnet_synthesize`, and the Python,
+Kotlin and Swift wrappers) runs the text through a rule-based normalizer before tokenizing it: cardinals, ordinals,
+decimals, percentages, money, measures, dates, times, years, telephone numbers, digit strings, version numbers,
+identifiers, ranges, symbols and addresses become words; markup, emoji and text in other scripts are removed; a text
+without any of these is unchanged. The language comes from the weight file (`lang` in its metadata; English for the
+v1 and v2 weights) and can be switched per model (`set_text_language` / `set_language` / `setLanguage`; English and
+German rules ship). `normalize_text` returns what the model will say; the `normalize` parameter (on by default) turns
+the normalizer off for a text you want spoken exactly as given, and `allow_digits_passthrough` leaves digit runs no
+rule covered as digits instead of reading them digit by digit. Rules, examples per language, the data tables and how to
+add a language: [`docs/text-normalization.md`](docs/text-normalization.md).
+
+```python
+model.normalize_text("The meeting is at 4:30 pm on May 12, 2026.")
+# 'The meeting is at four thirty P M on May twelfth, twenty twenty six.'
+model.synthesize("Hello there.", voice, normalize=False)      # exactly the text, no rules applied
+```
 
 ## Performance
 

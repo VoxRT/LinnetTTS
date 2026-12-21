@@ -5,10 +5,10 @@ import java.io.File
 /**
  * Loaded weights and tokenizer.
  *
- * The model is immutable and may be shared by any number of threads and sessions; the only
- * rule is not to call [close] while another thread is still using it (sessions created from
- * the model keep the weights alive on their own, so closing the model before its sessions is
- * safe). Loading takes a few hundred milliseconds and should happen off the main thread.
+ * The model is immutable apart from its text [language] and may be shared by any number of threads
+ * and sessions; the only rule is not to call [close] while another thread is still using it (sessions
+ * created from the model keep the weights alive on their own, so closing the model before its sessions
+ * is safe). Loading takes a few hundred milliseconds and should happen off the main thread.
  *
  * Audio is mono float32 at [sampleRate] (24 kHz), in `[-1, 1]`.
  */
@@ -42,8 +42,33 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
     /** Delay compensated by the streaming session, in samples (720): the first chunk is this much shorter. */
     val outputDelay: Int = LinnetNative.outputDelay(nativeHandle)
 
-    /** SentencePiece token ids of [text]. */
+    /** SentencePiece token ids of [text] as given (no normalization; see [normalizeText]). */
     fun tokenize(text: String): IntArray = LinnetNative.tokenize(nativeHandle, text)
+
+    /**
+     * Language the text normalizer runs for, a BCP-47 tag: the `lang` the weight file declares (`"en"` when it
+     * declares none, as the v1 and v2 releases) or what [setLanguage] set.
+     */
+    val language: String
+        get() = LinnetNative.modelLanguage(nativeHandle)
+
+    /**
+     * Normalize text for [lang] (a BCP-47 tag; its primary subtag picks the rules, so `"en-US"` and `"en"` are
+     * the same) from now on, in sessions created before and after the call, at their next prime. A language
+     * this library has no rules for throws [LinnetException] ([LinnetException.INVALID_ARG], the message lists
+     * the known ones) and changes nothing.
+     */
+    fun setLanguage(lang: String) = LinnetNative.modelSetLanguage(nativeHandle, lang)
+
+    /**
+     * The text [synthesize] and [LinnetSession.prime] tokenize for [text] under [params]: the text as given when
+     * [SynthParams.normalize] is off, otherwise the normalizer's output for [language] (numbers, dates, times,
+     * money, units and the like spelled out; see `docs/text-normalization.md`). Pure and cheap. To say exactly a
+     * text of your own, pass it with `normalize = false`.
+     */
+    @JvmOverloads
+    fun normalizeText(text: String, params: SynthParams = SynthParams()): String =
+        LinnetNative.normalizeText(nativeHandle, text, params.normalize, params.allowDigitsPassthrough)
 
     /**
      * Load `[T, latentDim]` latents from a `.npy` file, check the width against the model and
@@ -103,6 +128,7 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
         LinnetNative.synthesize(
             nativeHandle, voice.nativeHandle, text,
             params.temp, params.cfg ?: Float.NaN, params.maxFrames, params.eosThreshold ?: Float.NaN, params.seed, params.threads,
+            params.normalize, params.allowDigitsPassthrough,
         )
 
     /** Streaming session bound to [voice]. Call [LinnetSession.prime] before stepping. */
@@ -112,6 +138,7 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
             LinnetNative.sessionNew(
                 nativeHandle, voice.nativeHandle,
                 params.temp, params.cfg ?: Float.NaN, params.maxFrames, params.eosThreshold ?: Float.NaN, params.seed, params.threads,
+                params.normalize, params.allowDigitsPassthrough,
             ),
             samplesPerStep,
         )
@@ -132,6 +159,11 @@ class LinnetModel private constructor(handle: Long) : AutoCloseable {
         @JvmStatic
         val version: String
             get() = LinnetNative.version()
+
+        /** Version of the text normalizer's contract (the golden vectors it reproduces; `"1"` today). */
+        @JvmStatic
+        val textnormVersion: String
+            get() = LinnetNative.textnormVersion()
 
         /**
          * Build a model from in-memory images, e.g. `assets.open("linnet-en-35m.fp16.safetensors").readBytes()`.

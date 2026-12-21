@@ -27,8 +27,9 @@ model.session(voice, SynthParams(seed = 0)).use { session ->      // streaming, 
 |---|---|
 | `LinnetModel(weightsPath, tokenizerPath)`, `LinnetModel(File, File)`, `LinnetModel.fromBytes(weights, tokenizer)` | `Model(weights, tokenizer)` |
 | `.sampleRate`, `.samplesPerStep`, `.latentDim`, `.outputDelay`, `.tokenize(text)` | same |
+| `.language`, `.setLanguage(tag)`, `.normalizeText(text, params)`, `LinnetModel.textnormVersion` | `model.language`, `set_language`, `normalize_text`, `linnet_tts.__textnorm_version__` |
 | `.loadVoice(path)`, `.voiceFromNpy(bytes)` (both prepare the voice), `.prepare(voice)`, `.isPrepared(voice)`, `Voice.fromLatents(FloatArray, frames, dim = 48)`, `Voice.load(path)`, `Voice.fromNpy(bytes)` | `model.load_voice`, `prepare_voice`, `is_prepared`, `Voice.from_array`, `Voice.load` |
-| `.synthesize(text, voice, SynthParams(temp, cfg, maxFrames, eosThreshold, seed)): FloatArray` | `model.synthesize(...)` |
+| `.synthesize(text, voice, SynthParams(temp, cfg, maxFrames, eosThreshold, seed, threads, normalize, allowDigitsPassthrough)): FloatArray` | `model.synthesize(...)` |
 | `.session(voice, params): LinnetSession` with `.prime(text)`, `.step(): FloatArray?`, `.stepInto(buf): Int`, `.chunks()`, `.frames`, `.finished`, `.latent()` | `model.session(...)`, `prime`, `step`, iteration, `frames`, `finished`, `latent` |
 | `LinnetException(code, message)` with the C API codes | `IOError` / `ValueError` |
 
@@ -36,6 +37,15 @@ Every class is `AutoCloseable`; use `use { }` or call `close()` (idempotent). Ch
 `docs/streaming-contract.md`: the first chunk is `samplesPerStep - outputDelay` samples (1200), later ones
 `samplesPerStep` (1920), the last one `outputDelay` (720) zeros, and the concatenation is sample for sample the
 result of `synthesize` with the same parameters and seed.
+
+**Text normalization.** `prime` and `synthesize` run the text through a rule-based normalizer for the model's
+language before tokenizing it: numbers, dates, times, money, units and the like are spelled out
+(`model.language`, from the weight file; `"en"` for the v1 and v2 weights). `model.normalizeText(text)` returns what
+the model will say; `SynthParams(normalize = false)` says a text exactly as given;
+`SynthParams(allowDigitsPassthrough = true)` leaves digit runs no rule covered as digits instead of reading them one
+by one; `model.setLanguage("de")` switches the rules (a BCP-47 tag; `LinnetException` with `INVALID_ARG` for a
+language without rules, nothing changes). `LinnetModel.textnormVersion` is the normalizer's contract version. See
+`docs/text-normalization.md`.
 
 **Prepared voices.** `loadVoice` and `voiceFromNpy` run the voice through the model once and keep the result in the
 `Voice`, so sessions created from it (and `synthesize`) skip the voice part of the prime pass: the first chunk then costs
@@ -115,13 +125,13 @@ The AAR `linnet-tts-<version>.aar` is attached to each GitHub release (no Maven 
 app, or build it here and publish it to the local Maven repository:
 
 ```sh
-./gradlew :linnet-tts:publishToMavenLocal     # com.voxrt.linnet:linnet-tts:0.2.0 in ~/.m2
+./gradlew :linnet-tts:publishToMavenLocal     # com.voxrt.linnet:linnet-tts:0.4.0 in ~/.m2
 ```
 
 ```kotlin
 // settings.gradle.kts: repositories { mavenLocal(); google(); mavenCentral() }
-dependencies { implementation("com.voxrt.linnet:linnet-tts:0.2.0") }
-// or: implementation(files("libs/linnet-tts-0.2.0.aar"))   // the release asset (a local build is linnet-tts-release.aar)
+dependencies { implementation("com.voxrt.linnet:linnet-tts:0.4.0") }
+// or: implementation(files("libs/linnet-tts-0.4.0.aar"))   // the release asset (a local build is linnet-tts-release.aar)
 ```
 
 The AAR carries `consumer-rules.pro`, so R8 in the app keeps `LinnetNative` (whose `external fun`s are instance
@@ -176,7 +186,7 @@ is the fast mixer's start latency plus the output latency of the device, not a b
   `../../local` or `LINNET_ASSETS` holds the model files, a check that a session outlives its model handle and
   streams bit-exactly against the offline result).
 - Device/emulator: `linnet-tts/src/androidTest` loads the library, checks the constants, the voice round trip,
-  the stream-equals-offline identity and typed errors. It reads the model files from `/data/local/tmp/linnet/`
+  the stream-equals-offline identity, text normalization and typed errors. It reads the model files from `/data/local/tmp/linnet/`
   and skips when they are absent:
 
 ```sh

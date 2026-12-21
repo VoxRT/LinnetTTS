@@ -26,15 +26,25 @@ player.drain()
 | `LinnetModel(weightsPath:tokenizerPath:)`, `LinnetModel(weightsURL:tokenizerURL:)` | `LinnetModel(weightsPath, tokenizerPath)` | `Model(weights, tokenizer)` |
 | `.sampleRate`, `.samplesPerStep`, `.outputDelay`, `.latentDim`, `LinnetModel.version` | same | same |
 | `.threads` (get/set; 0 = automatic, getter returns the resolved count) | `SynthParams.threads` | `threads=` |
+| `.language`, `.setLanguage(_:)`, `.normalizeText(_:params:)`, `LinnetModel.textnormVersion` | `language`, `setLanguage`, `normalizeText`, `LinnetModel.textnormVersion` | `language`, `set_language`, `normalize_text`, `__textnorm_version__` |
 | `.loadVoice(path:)`, `.loadVoice(url:)` (both prepare the voice), `.prepare(voice:)`, `.isPrepared(voice:)`, `Voice.load(path:)`, `Voice(latents:frames:dim:)`, `.frames`, `.dim` | `loadVoice`, `prepare`, `isPrepared`, `Voice.load`, `Voice.fromLatents` | `load_voice`, `prepare_voice`, `is_prepared`, `Voice.from_array` |
 | `.synthesize(text:voice:params:) -> [Float]` | `synthesize(text, voice, params)` | `synthesize(...)` |
 | `.session(voice:params:) -> LinnetSession`; `.prime(text:)`, `.step() -> [Float]?`, `.step(into:) -> Int`, `.remaining()`, `.finished`, `.chunksEmitted` | `session`, `prime`, `step`, `stepInto`, `chunks`, `finished` | `session`, `prime`, `step`, iteration, `finished` |
-| `SynthParams(temp:cfg:maxFrames:eosThreshold:seed:threads:)` | `SynthParams(...)` | keywords |
+| `SynthParams(temp:cfg:maxFrames:eosThreshold:seed:threads:normalize:allowDigitsPassthrough:)` | `SynthParams(...)` | keywords |
 | `LinnetError` (`.invalidArgument`, `.io`, `.format`, `.shape`, `.bufferTooSmall`, `.internalError`; `.code`, `.message`) | `LinnetException(code, message)` | `IOError` / `ValueError` |
 | `LinnetPlayer(sampleRate:bufferMillis:)`: `.write(_:)`, `.drain()`, `.stop()`, `.prewarm()`, `.timing` | `AudioTrackPlayer` (`write`, `drain`, `stopNow`, `prewarm`, `timing`) | - |
 
 Not in the C API, hence not here: `tokenize`, `latent()`, `frames`. `outputDelay` (720) and `latentDim` (48) are
 constants of the streaming contract.
+
+**Text normalization.** `prime` and `synthesize` run the text through a rule-based normalizer for the model's
+language before tokenizing it: numbers, dates, times, money, units and the like are spelled out (`model.language`,
+from the weight file; `"en"` for the v1 and v2 weights). `try model.normalizeText(text)` returns what the model will
+say; `SynthParams(normalize: false)` says a text exactly as given; `SynthParams(allowDigitsPassthrough: true)` leaves
+digit runs no rule covered as digits instead of reading them one by one; `try model.setLanguage("de")` switches the
+rules (a BCP-47 tag; `LinnetError.invalidArgument` for a language without rules, nothing changes).
+`LinnetModel.textnormVersion` is the normalizer's contract version. See `docs/text-normalization.md`. The xcframework
+of this version is required: the 0.3.x binary lacks `linnet_normalize_text` and the two new `linnet_params` fields.
 
 **Prepared voices.** `loadVoice` runs the voice through the model once and keeps the result in the `Voice`, so sessions
 created from it (and `synthesize`) skip the voice part of the prime pass: the first chunk then costs the text rows plus
@@ -105,7 +115,7 @@ sample does exactly this through `XCLocalSwiftPackageReference`.
 
 Release: the root `Package.swift` points at `LinnetTTS-<version>.xcframework.zip` on the GitHub release `v<version>` with
 its SwiftPM checksum; the archive is built by the `xcframework` Actions workflow (see `build/README.md`, "Release
-checklist"). Consumers add `.package(url: "https://github.com/VoxRT/LinnetTTS.git", from: "0.1.0")` and the product
+checklist"). Consumers add `.package(url: "https://github.com/VoxRT/LinnetTTS.git", from: "0.4.0")` and the product
 `LinnetTTS`.
 
 Code signing: the xcframework holds static libraries, nothing to sign separately; the app's own signature covers

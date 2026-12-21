@@ -3,8 +3,8 @@ import Foundation
 
 /// Loaded weights and tokenizer.
 ///
-/// The model is immutable apart from ``threads`` and may be shared by any number of threads
-/// and sessions. A session holds a strong reference to its model, so the weights live as long
+/// The model is immutable apart from ``threads`` and its text ``language`` and may be shared by any number of
+/// threads and sessions. A session holds a strong reference to its model, so the weights live as long
 /// as any session does. Loading takes a few hundred milliseconds; keep it and the synthesis
 /// calls off the main thread.
 ///
@@ -51,6 +51,41 @@ public final class LinnetModel: @unchecked Sendable {
 
     /// Version of the native runtime.
     public static var version: String { String(cString: linnet_version()) }
+
+    /// Version of the text normalizer's contract (the golden vectors it reproduces; `"1"` today).
+    public static var textnormVersion: String { String(cString: linnet_textnorm_version()) }
+
+    /// Language the text normalizer runs for, a BCP-47 tag: the `lang` the weight file declares (`"en"` when it
+    /// declares none, as the v1 and v2 releases) or what ``setLanguage(_:)`` set.
+    public var language: String { String(cString: linnet_model_language(handle)) }
+
+    /// Normalize text for `lang` (a BCP-47 tag; its primary subtag picks the rules, so `"en-US"` and `"en"` are
+    /// the same) from now on, in sessions created before and after the call, at their next prime. A language this
+    /// library has no rules for throws ``LinnetError/invalidArgument(_:)`` (the message lists the known ones) and
+    /// changes nothing.
+    public func setLanguage(_ lang: String) throws {
+        try check(linnet_model_set_language(handle, lang))
+    }
+
+    /// The text ``synthesize(text:voice:params:)`` and ``LinnetSession/prime(text:)`` tokenize for `text` under
+    /// `params`: the text as given when `SynthParams.normalize` is off, otherwise the normalizer's output for
+    /// ``language`` (numbers, dates, times, money, units and the like spelled out; see
+    /// `docs/text-normalization.md`). Pure and cheap. To say exactly a text of your own, pass it with
+    /// `normalize: false`.
+    public func normalizeText(_ text: String, params: SynthParams = SynthParams()) throws -> String {
+        var p = params.cParams
+        var written = 0
+        // First call sizes the result (out = nil, cap = 0 reports the size including the NUL).
+        let rc = linnet_normalize_text(handle, text, &p, nil, 0, &written)
+        if rc != LinnetError.bufferTooSmall("").code { try check(rc) }
+        var buf = [UInt8](repeating: 0, count: max(written, 1))
+        try buf.withUnsafeMutableBufferPointer { out in
+            try out.withMemoryRebound(to: CChar.self) { cout in
+                try check(linnet_normalize_text(handle, text, &p, cout.baseAddress, cout.count, &written))
+            }
+        }
+        return String(decoding: buf[0..<max(written - 1, 0)], as: UTF8.self)
+    }
 
     /// Threads the model uses: set 1 for single-threaded, 0 for automatic (one thread on
     /// iOS/macOS, where a second core does not pay off); the getter returns the resolved count. The audio is identical for

@@ -6,7 +6,7 @@ from .synth import DEFAULT_TEXT_LANGUAGE, OUTPUT_DELAY, Linnet, prepare_text
 from .textnorm import TEXTNORM_VERSION as __textnorm_version__
 from .tokenizer import Tokenizer
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = [
     "SAMPLE_RATE", "OUTPUT_DELAY", "DEFAULT_TEXT_LANGUAGE", "DecoderConfig", "VocosDecoder", "FlowLM", "LMConfig",
     "Linnet", "Tokenizer", "prepare_text", "__textnorm_version__",

@@ -4,7 +4,54 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
-## [Unreleased]
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- Text normalization in the synthesis path. Every text entry point (`Session::prime` and the `synthesize*` calls, and so
+  every binding) runs the text through a rule-based normalizer for the model's language before tokenizing it: cardinals,
+  ordinals, decimals, percentages, money, measures, dates, times, years, telephone numbers, digit strings, version
+  numbers, identifiers, ranges, symbols and e-mail / web addresses are spelled out as words; markup, emoji and text in
+  other scripts are removed. Rules exist for English and German, driven by data tables
+  (`python/linnet_tts_torch/textnorm/data/<lang>/{patterns,lexicon}.json`) that the runtime embeds; the Python package is
+  the reference, the Rust runtime a function-by-function port, and both reproduce the same golden vectors byte for byte
+  (`tests/textnorm/*.jsonl`; `tools/textnorm_diff.py` is the differential test). On by default. Two new sampling
+  parameters: `normalize` (default on) and `allow_digits_passthrough` (default off: digit runs no rule covered are read
+  digit by digit, so the tokenized text never contains a digit). The language comes from the weight file (`lang` in the
+  metadata, English when absent, as in `weights-v1` and `weights-v2`) and can be overridden per model; an unknown
+  language is rejected and changes nothing, so synthesis itself never fails on the language. Names: Rust
+  `SynthParams { normalize, allow_digits_passthrough }`, `Linnet::text_language` / `set_text_language` /
+  `normalize_text`, `linnet_tts::TEXTNORM_VERSION`, `textnorm::{Normalizer, normalize, available_languages}`; C
+  `linnet_params.normalize` / `.allow_digits_passthrough`, `linnet_model_language`, `linnet_model_set_language`,
+  `linnet_normalize_text`, `linnet_textnorm_version`; Python `normalize=` / `allow_digits_passthrough=` on
+  `synthesize` and `session`, `Model.language`, `set_language`, `normalize_text`, `has_text_normalizer`,
+  `linnet_tts.__textnorm_version__`; Kotlin `SynthParams(normalize, allowDigitsPassthrough)`, `LinnetModel.language`,
+  `setLanguage`, `normalizeText`, `LinnetModel.textnormVersion`; Swift `SynthParams(normalize:allowDigitsPassthrough:)`,
+  `LinnetModel.language`, `setLanguage(_:)`, `normalizeText(_:params:)`, `LinnetModel.textnormVersion`; PyTorch package
+  `Linnet.language`, `set_language`, `normalize_text`, `normalize=` / `allow_digits_passthrough=` on `generate` and
+  `stream`, `linnet_tts_torch.textnorm`. The runtime's `textnorm` example is a line filter over the normalizer; the C
+  `synth.c` example prints the spoken form and takes `--raw`. User guide: `docs/text-normalization.md`.
+- Weights metadata keys `lang` (BCP-47 tag of the training text; picks the normalizer) and `tokenizer_sha256` (hash of
+  the SentencePiece model the weights were trained with; the PyTorch package refuses a mismatching tokenizer, the
+  runtime stores it as `ModelConfig::tokenizer_sha256`). Both optional; `docs/weights-format.md`.
+
+### Changed
+
+- Synthesis input is normalized unless `normalize` is off, so a text with digits, symbols or abbreviations is now spoken
+  as words and produces different audio than in 0.3.0; a text without them is unchanged, bit for bit (the golden vectors
+  `tests/goldens/{hello,meeting,ref}` hold). To say exactly a text of your own, pass it with `normalize` off;
+  `Session::prime_tokens` (Python `Session.prime_tokens`) takes token ids as given and never normalizes. Whitespace runs
+  and line breaks collapse to one space, and markup, emoji and letters of non-Latin scripts are dropped: that is the
+  normalizer's sanitizer stage, and it runs whenever `normalize` is on (a text with nothing speakable left, such as one
+  entirely in another script, is passed through untouched; with `normalize` off nothing is touched). `Linnet::tokenize` /
+  `Model.tokenize` / `LinnetModel.tokenize` stay the raw tokenizer.
+- C: `linnet_params` has two new trailing fields; fill the struct with `linnet_default_params()` before changing fields
+  (a struct zero-initialised by hand would switch the normalizer off). Kotlin: `SynthParams` has two new constructor
+  parameters, which changes the JVM signature of the data class (source compatible; recompile against 0.4.0). Swift and
+  SwiftPM: the binary target of this version is required, the 0.3.x xcframework lacks `linnet_normalize_text` and the
+  new fields. The libraries grow by a few hundred kilobytes for the embedded tables and rules (the wheel from about 0.5 MB to about 0.8 MB).
+- Model card and READMEs: the "write numbers as words before synthesis" advice is replaced by the normalizer; the
+  known-limitation entry of 0.1.0 is superseded.
 
 ### Weights
 
@@ -164,6 +211,7 @@ codec with a Vocos-style decoder, ~41M parameters, 24 kHz, streaming).
 - Browser (WASM) and Node channels are deferred to a later release; the runtime keeps compiling for `wasm32-unknown-unknown`.
 - An int8 (W8A8) weight variant for weaker devices is planned as a separate weights file.
 
+[0.4.0]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.4.0
 [0.3.0]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.3.0
 [0.2.1]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.2.1
 [0.2.0]: https://github.com/VoxRT/LinnetTTS/releases/tag/v0.2.0

@@ -22,7 +22,10 @@ class LinnetSession internal constructor(handle: Long, val samplesPerStep: Int) 
     private val nativeHandle: Long
         get() = handle.also { check(it != 0L) { "LinnetSession is closed" } }
 
-    /** Tokenize [text] and run the prefix. Resets any previous utterance; may be called again for a new text. */
+    /**
+     * Normalize [text] per the session's [SynthParams] (see [LinnetModel.normalizeText]), tokenize it and run
+     * the prefix. Resets any previous utterance; may be called again for a new text.
+     */
     fun prime(text: String) = LinnetNative.sessionPrime(nativeHandle, text)
 
     /**

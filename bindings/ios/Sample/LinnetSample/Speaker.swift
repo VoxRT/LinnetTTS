@@ -134,6 +134,8 @@ final class Speaker: ObservableObject {
         let player: LinnetPlayer? = noAudio ? nil : try LinnetPlayer(sampleRate: model.sampleRate, bufferMillis: bufferMillis)
         self.player = player
         if prewarm { try player?.prewarm() }
+        let spoken = try model.normalizeText(text)   // what the model will say: numbers, dates and the like as words
+        if spoken != text { log("spoken as: \(spoken)") }
         let session = try model.session(voice: voice, params: SynthParams(seed: 0, threads: threads))
         let t0 = Date()
         try session.prime(text: text)

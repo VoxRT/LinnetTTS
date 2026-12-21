@@ -1,10 +1,14 @@
 /* Offline synthesis: load model + voice, synthesize one sentence, write a 16-bit WAV.
  *
- *   ./synth <weights.safetensors> <tokenizer.model> <voice.npy> "text" out.wav [seed]
+ *   ./synth <weights.safetensors> <tokenizer.model> <voice.npy> "text" out.wav [seed] [--raw]
+ *
+ * The text goes through the runtime's normalizer (numbers, dates and the like become words);
+ * the spoken form is printed. `--raw` turns the normalizer off and says the text as given.
  */
 #define _POSIX_C_SOURCE 199309L /* clock_gettime */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "linnet_tts.h"
@@ -23,8 +27,13 @@ static int fail(const char *what, int rc) {
 
 int main(int argc, char **argv) {
   if (argc < 6) {
-    fprintf(stderr, "usage: synth <weights> <tokenizer.model> <voice.npy> \"text\" out.wav [seed]\n");
+    fprintf(stderr, "usage: synth <weights> <tokenizer.model> <voice.npy> \"text\" out.wav [seed] [--raw]\n");
     return 2;
+  }
+  int raw = 0;
+  if (argc > 6 && strcmp(argv[argc - 1], "--raw") == 0) {
+    raw = 1;
+    argc--;
   }
   linnet_model *model = NULL;
   linnet_voice *voice = NULL;
@@ -36,8 +45,19 @@ int main(int argc, char **argv) {
   double load_ms = now_ms() - t0;
 
   linnet_params params;
-  linnet_default_params(model, &params); /* temp 0.3, max_frames 300, seed 0; cfg and eos_threshold from the weights */
+  linnet_default_params(model, &params); /* temp 0.3, max_frames 300, seed 0, normalize 1; cfg and eos_threshold from the weights */
   if (argc > 6) params.seed = strtoull(argv[6], NULL, 10);
+  params.normalize = !raw;
+
+  /* What the model will say: the normalizer's output (the text itself with normalize = 0). */
+  size_t spoken_len = 0;
+  rc = linnet_normalize_text(model, argv[4], &params, NULL, 0, &spoken_len); /* size query */
+  if (rc != LINNET_ERR_BUFFER_TOO_SMALL && rc != LINNET_OK) return fail("normalize (size)", rc);
+  char *spoken = malloc(spoken_len);
+  if ((rc = linnet_normalize_text(model, argv[4], &params, spoken, spoken_len, &spoken_len)) != LINNET_OK)
+    return fail("normalize", rc);
+  if (strcmp(spoken, argv[4]) != 0) printf("spoken as: %s\n", spoken);
+  free(spoken);
 
   uint32_t rate = linnet_sample_rate(model);
   size_t per_step = linnet_samples_per_step(model);

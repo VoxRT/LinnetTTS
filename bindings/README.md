@@ -49,6 +49,19 @@ Without this the scheduler keeps the short bursts of a synthesis on the little c
 same sample app on a Snapdragon 662 measured 22-33 ms per step before and 16-18 ms after (14.3 ms for the pinned
 command-line build). Nothing is pinned on a device whose cores are all alike, and nothing is pinned on iOS or Linux.
 
+## Text normalization
+
+Every text entry point of every channel runs the text through the runtime's rule-based normalizer before tokenizing it
+(numbers, dates, times, money, units and the like become words in the model's language; `docs/text-normalization.md`).
+The two parameters are `normalize` (on by default) and `allow_digits_passthrough` (off): Rust `SynthParams`, C
+`linnet_params`, Python keywords, Kotlin `SynthParams(normalize, allowDigitsPassthrough)`, Swift
+`SynthParams(normalize:allowDigitsPassthrough:)`. The language comes from the weight file and is read and overridden
+per model: Rust `text_language` / `set_text_language`, C `linnet_model_language` / `linnet_model_set_language`, Python
+`language` / `set_language`, Kotlin `language` / `setLanguage`, Swift `language` / `setLanguage(_:)`. The spoken form is
+available before synthesis: Rust `normalize_text`, C `linnet_normalize_text`, Python `normalize_text`, Kotlin
+`normalizeText`, Swift `normalizeText(_:params:)`; the contract version through `TEXTNORM_VERSION`,
+`linnet_textnorm_version()`, `__textnorm_version__`, `LinnetModel.textnormVersion` (Kotlin and Swift).
+
 ## Playback and step time
 
 Synthesis is far faster than real time, so the player helpers (`LinnetPlayer` on iOS, `AudioTrackPlayer` on Android)
@@ -74,7 +87,8 @@ install and exits. The native x86_64 build requires the glibc of the build host 
 builds it with cargo-zigbuild against glibc 2.17 as well, which is what the release workflow does. The x86_64
 kernels pick AVX2+FMA at run time; no `-C target-cpu` is used.
 
-Examples (`bindings/linux/examples/`): `synth.c` writes a sentence to a 16-bit WAV with `linnet_synthesize`;
+Examples (`bindings/linux/examples/`): `synth.c` writes a sentence to a 16-bit WAV with `linnet_synthesize` and prints the
+spoken form of the text (`linnet_normalize_text`; `--raw` says the text as given);
 `stream.c` prepares the voice (`linnet_voice_prepare`, once per voice), drives `linnet_session_*` chunk by chunk and reports
 the preparation time, time to first audio and the worst step.
 

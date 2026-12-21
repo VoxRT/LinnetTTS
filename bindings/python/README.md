@@ -38,7 +38,7 @@ say; `normalize=False` on `synthesize` / `session` says a text exactly as given 
 is then the identity); `allow_digits_passthrough=True` leaves digit runs no rule covered as digits instead of reading them
 one by one; `model.set_language("de")` switches the rules (BCP-47 tag, `ValueError` for a language without rules);
 `Session.prime_tokens` takes token ids as given and never normalizes. `linnet_tts.__textnorm_version__` is the
-normalizer's contract version.
+normalizer's contract version. Rules and examples: `docs/text-normalization.md` in the repository.
 
 `Voice.from_array(np.ndarray)` wraps in-memory `[T, 48]` latents and `Voice.load(path)` reads a file without a model; call
 `model.prepare_voice(voice)` on those so that sessions skip the voice part of the prime pass (`load_voice` does it for
@@ -56,7 +56,7 @@ maturin build --release                     # wheel in target/wheels/
 maturin develop --release                   # or: install into the active venv
 ```
 
-The release profile uses fat LTO and strips symbols; the wheel is ~0.4 MB. Runtime dependency: `numpy`.
+The release profile uses fat LTO and strips symbols; the wheel is ~0.8 MB (half of it the embedded text-normalizer tables and rules). Runtime dependency: `numpy`.
 
 ## Test
 

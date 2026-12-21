@@ -85,6 +85,33 @@ final class LinnetTTSTests: XCTestCase {
         }
     }
 
+    /// Text normalization: on by default, English for weights without `lang`, `normalize: false` says the text
+    /// as given, an unknown language is rejected and changes nothing, and the audio of a raw text equals that of
+    /// its normalized form passed with normalization off (offline and streamed).
+    func testTextNormalization() throws {
+        XCTAssertFalse(LinnetModel.textnormVersion.isEmpty)
+        let (model, voice) = try loadModel()
+        XCTAssertEqual(model.language, "en")
+        let raw = "I have 2 cats."
+        let spoken = try model.normalizeText(raw)
+        XCTAssertEqual(spoken, "I have two cats.")
+        XCTAssertEqual(try model.normalizeText(raw, params: SynthParams(normalize: false)), raw)
+        XCTAssertEqual(try model.normalizeText("Hello there."), "Hello there.")
+        XCTAssertThrowsError(try model.setLanguage("tlh")) { e in
+            XCTAssertEqual((e as? LinnetError)?.code, -1)
+        }
+        XCTAssertEqual(model.language, "en")
+        let params = SynthParams(maxFrames: 6, seed: 3)
+        let a = try model.synthesize(text: raw, voice: voice, params: params)
+        var off = params
+        off.normalize = false
+        XCTAssertEqual(try model.synthesize(text: spoken, voice: voice, params: off), a)
+        XCTAssertNotEqual(try model.synthesize(text: raw, voice: voice, params: off), a)
+        let s = try model.session(voice: voice, params: params)
+        try s.prime(text: raw)
+        XCTAssertEqual(try s.remaining(), a)
+    }
+
     func testConstantsAndVoiceRoundTrip() throws {
         let (model, voice) = try loadModel()
         XCTAssertEqual(model.sampleRate, 24000)

@@ -159,8 +159,20 @@ fn guarded<'l, T>(env: &mut JNIEnv<'l>, default: T, f: impl FnOnce(&mut JNIEnv<'
 // Conversions
 
 /// Validate and convert the Kotlin-side parameters. `NaN` in `cfg` /
-/// `eos_threshold` (Kotlin `null`) = the defaults the weight file declares.
-pub fn params_from(temp: f32, cfg: f32, max_frames: i32, eos_threshold: f32, seed: i64, threads: i32) -> Result<SynthParams, Error> {
+/// `eos_threshold` (Kotlin `null`) = the defaults the weight file declares;
+/// the two `jboolean`s are `SynthParams::normalize` and
+/// `SynthParams::allow_digits_passthrough`.
+#[allow(clippy::too_many_arguments)]
+pub fn params_from(
+    temp: f32,
+    cfg: f32,
+    max_frames: i32,
+    eos_threshold: f32,
+    seed: i64,
+    threads: i32,
+    normalize: jboolean,
+    allow_digits_passthrough: jboolean,
+) -> Result<SynthParams, Error> {
     if max_frames <= 0 {
         return Err(Error::Invalid(format!("maxFrames {max_frames} must be >= 1")));
     }
@@ -174,7 +186,8 @@ pub fn params_from(temp: f32, cfg: f32, max_frames: i32, eos_threshold: f32, see
         eos_threshold,
         seed: seed as u64,
         threads: threads as usize,
-        ..SynthParams::default()
+        normalize: normalize != JNI_FALSE,
+        allow_digits_passthrough: allow_digits_passthrough != JNI_FALSE,
     })
 }
 
@@ -238,6 +251,12 @@ fn vec_to_ints<'l>(env: &mut JNIEnv<'l>, v: &[u32]) -> JIntArray<'l> {
 #[no_mangle]
 pub extern "system" fn Java_com_voxrt_linnet_LinnetNative_version<'l>(env: JNIEnv<'l>, _this: JObject<'l>) -> JString<'l> {
     env.new_string(linnet_tts::VERSION).unwrap_or_default()
+}
+
+/// Version of the text normalizer's contract (the golden vectors it reproduces).
+#[no_mangle]
+pub extern "system" fn Java_com_voxrt_linnet_LinnetNative_textnormVersion<'l>(env: JNIEnv<'l>, _this: JObject<'l>) -> JString<'l> {
+    env.new_string(linnet_tts::TEXTNORM_VERSION).unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +361,75 @@ pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_tokenize<'l>(
     })
 }
 
+/// Language the text normalizer runs for: the weight file's `lang` (`en`
+/// when absent) or what `modelSetLanguage` set.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_modelLanguage<'l>(
+    mut env: JNIEnv<'l>,
+    _this: JObject<'l>,
+    model: jlong,
+) -> JString<'l> {
+    guarded(&mut env, JString::default(), |env| {
+        let Some(m) = handle_ref::<ModelHandle>(model) else {
+            throw_invalid(env, "model is closed");
+            return JString::default();
+        };
+        env.new_string(m.model.text_language()).unwrap_or_default()
+    })
+}
+
+/// Normalize text for `lang` (BCP-47; the primary subtag picks the rules)
+/// from now on. An unknown language throws `LinnetException`
+/// (`INVALID_ARG`) and changes nothing.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_modelSetLanguage<'l>(
+    mut env: JNIEnv<'l>,
+    _this: JObject<'l>,
+    model: jlong,
+    lang: JString<'l>,
+) {
+    guarded(&mut env, (), |env| {
+        let Some(m) = handle_ref::<ModelHandle>(model) else {
+            throw_invalid(env, "model is closed");
+            return;
+        };
+        let Some(l) = jstring_to_rust(env, &lang) else {
+            return;
+        };
+        if let Err(e) = m.model.set_text_language(&l) {
+            throw_error(env, &e);
+        }
+    })
+}
+
+/// The text `sessionPrime` / `synthesize` tokenize for `text` under the two
+/// flags: the normalizer's output, or `text` itself when `normalize` is false.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_normalizeText<'l>(
+    mut env: JNIEnv<'l>,
+    _this: JObject<'l>,
+    model: jlong,
+    text: JString<'l>,
+    normalize: jboolean,
+    allow_digits_passthrough: jboolean,
+) -> JString<'l> {
+    guarded(&mut env, JString::default(), |env| {
+        let Some(m) = handle_ref::<ModelHandle>(model) else {
+            throw_invalid(env, "model is closed");
+            return JString::default();
+        };
+        let Some(t) = jstring_to_rust(env, &text) else {
+            return JString::default();
+        };
+        let params = SynthParams {
+            normalize: normalize != JNI_FALSE,
+            allow_digits_passthrough: allow_digits_passthrough != JNI_FALSE,
+            ..SynthParams::default()
+        };
+        env.new_string(m.model.normalize_text(&t, &params)).unwrap_or_default()
+    })
+}
+
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_synthesize<'l>(
     mut env: JNIEnv<'l>,
@@ -355,6 +443,8 @@ pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_synthesize<'l>(
     eos_threshold: jfloat,
     seed: jlong,
     threads: jint,
+    normalize: jboolean,
+    allow_digits_passthrough: jboolean,
 ) -> JFloatArray<'l> {
     guarded(&mut env, JFloatArray::default(), |env| {
         let (Some(m), Some(v)) = (handle_ref::<ModelHandle>(model), handle_ref::<VoiceHandle>(voice)) else {
@@ -364,7 +454,7 @@ pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_synthesize<'l>(
         let Some(t) = jstring_to_rust(env, &text) else {
             return JFloatArray::default();
         };
-        let params = match params_from(temp, cfg, max_frames, eos_threshold, seed, threads) {
+        let params = match params_from(temp, cfg, max_frames, eos_threshold, seed, threads, normalize, allow_digits_passthrough) {
             Ok(p) => p,
             Err(e) => {
                 throw_error(env, &e);
@@ -516,13 +606,15 @@ pub unsafe extern "system" fn Java_com_voxrt_linnet_LinnetNative_sessionNew(
     eos_threshold: jfloat,
     seed: jlong,
     threads: jint,
+    normalize: jboolean,
+    allow_digits_passthrough: jboolean,
 ) -> jlong {
     guarded(&mut env, 0, |env| {
         let (Some(m), Some(v)) = (handle_ref::<ModelHandle>(model), handle_ref::<VoiceHandle>(voice)) else {
             throw_invalid(env, "model or voice is closed");
             return 0;
         };
-        let params = match params_from(temp, cfg, max_frames, eos_threshold, seed, threads) {
+        let params = match params_from(temp, cfg, max_frames, eos_threshold, seed, threads, normalize, allow_digits_passthrough) {
             Ok(p) => p,
             Err(e) => {
                 throw_error(env, &e);
@@ -630,16 +722,25 @@ mod tests {
 
     #[test]
     fn params_validate_max_frames() {
-        assert!(params_from(0.3, 2.0, 0, -1.0, 0, 0).is_err());
-        assert!(params_from(0.3, 2.0, -5, -1.0, 0, 0).is_err());
-        let p = params_from(0.5, 1.0, 12, 0.25, -1, 0).unwrap();
+        assert!(params_from(0.3, 2.0, 0, -1.0, 0, 0, JNI_TRUE, JNI_FALSE).is_err());
+        assert!(params_from(0.3, 2.0, -5, -1.0, 0, 0, JNI_TRUE, JNI_FALSE).is_err());
+        let p = params_from(0.5, 1.0, 12, 0.25, -1, 0, JNI_TRUE, JNI_FALSE).unwrap();
         assert_eq!(p.max_frames, 12);
         assert_eq!(p.seed, u64::MAX); // Kotlin Long -1 wraps to the full u64 range
         assert_eq!(p.temp, 0.5);
         assert_eq!(p.cfg, 1.0);
         assert_eq!(p.eos_threshold, 0.25);
-        let d = params_from(0.3, f32::NAN, 300, f32::NAN, 0, 0).unwrap();
+        let d = params_from(0.3, f32::NAN, 300, f32::NAN, 0, 0, JNI_TRUE, JNI_FALSE).unwrap();
         assert!(d.cfg.is_nan() && d.eos_threshold.is_nan(), "NaN (Kotlin null) passes through to the runtime's model defaults");
+    }
+
+    #[test]
+    fn params_carry_the_text_flags() {
+        let d = params_from(0.3, f32::NAN, 300, f32::NAN, 0, 0, JNI_TRUE, JNI_FALSE).unwrap();
+        assert!(d.normalize && !d.allow_digits_passthrough, "the Kotlin defaults are the runtime defaults");
+        assert_eq!((d.normalize, d.allow_digits_passthrough), (SynthParams::default().normalize, SynthParams::default().allow_digits_passthrough));
+        let p = params_from(0.3, f32::NAN, 300, f32::NAN, 0, 0, JNI_FALSE, JNI_TRUE).unwrap();
+        assert!(!p.normalize && p.allow_digits_passthrough);
     }
 
     #[test]
@@ -712,6 +813,30 @@ mod tests {
         assert_eq!(streamed.len(), offline.len());
         assert_eq!(streamed, offline);
         unsafe { free_handle::<SessionHandle>(sh) };
+    }
+
+    /// The model's text language and normalizer behind the handle: English
+    /// for weights that declare no `lang`, an unknown tag is rejected and
+    /// changes nothing, `normalize_text` with `normalize` off is the identity.
+    #[test]
+    fn language_and_normalize_text_through_handle() {
+        let Some((w, t, _)) = assets() else {
+            eprintln!("model assets not found, skipping");
+            return;
+        };
+        let mh = into_handle(ModelHandle { model: Arc::new(Linnet::load(&w, &t).unwrap()) });
+        let m = unsafe { handle_ref::<ModelHandle>(mh).unwrap() };
+        assert_eq!(m.model.text_language(), "en");
+        let on = m.model.normalize_text("I have 2 cats.", &SynthParams::default());
+        assert_eq!(on, "I have two cats.");
+        let off = m.model.normalize_text("I have 2 cats.", &SynthParams { normalize: false, ..SynthParams::default() });
+        assert_eq!(off, "I have 2 cats.");
+        assert!(m.model.set_text_language("tlh").is_err());
+        assert_eq!(m.model.text_language(), "en");
+        m.model.set_text_language("de-AT").unwrap();
+        assert_eq!(m.model.text_language(), "de-AT");
+        assert_eq!(m.model.normalize_text("Ich habe 2 Katzen.", &SynthParams::default()), "Ich habe zwei Katzen.");
+        unsafe { free_handle::<ModelHandle>(mh) };
     }
 }
 

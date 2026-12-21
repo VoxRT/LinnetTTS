@@ -13,6 +13,12 @@ package com.voxrt.linnet
  * @property seed seed of the noise generator; the same seed gives the same audio.
  * @property threads threads the model uses while this session runs: 1 = single-threaded,
  *   0 = automatic (the fast cores, at most 4). The audio is identical for every value.
+ * @property normalize run the text through the model's text normalizer before tokenizing
+ *   (numbers, dates, money, units and the like are spelled out in the model's language; see
+ *   [LinnetModel.normalizeText]). `false` tokenizes the text as given.
+ * @property allowDigitsPassthrough with [normalize]: leave digit runs the normalizer's rules did not
+ *   cover as digits instead of reading them digit by digit. `false` = the tokenized text never
+ *   contains a digit.
  */
 data class SynthParams(
     val temp: Float = 0.3f,
@@ -21,6 +27,8 @@ data class SynthParams(
     val eosThreshold: Float? = null,
     val seed: Long = 0L,
     val threads: Int = 0,
+    val normalize: Boolean = true,
+    val allowDigitsPassthrough: Boolean = false,
 ) {
     init {
         require(maxFrames >= 1) { "maxFrames must be >= 1" }

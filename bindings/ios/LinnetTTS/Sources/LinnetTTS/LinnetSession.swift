@@ -38,7 +38,8 @@ public final class LinnetSession {
         linnet_session_free(handle)
     }
 
-    /// Tokenize `text` and run the prefix. Resets any previous utterance; may be called again for a new text.
+    /// Normalize `text` per the session's `SynthParams` (see ``LinnetModel/normalizeText(_:params:)``), tokenize
+    /// it and run the prefix. Resets any previous utterance; may be called again for a new text.
     public func prime(text: String) throws {
         try check(linnet_session_prime(handle, text))
         finished = false

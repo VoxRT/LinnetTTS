@@ -117,6 +117,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun runSynthesis(text: String, prewarm: Boolean = false) {
         val (m, v) = ensureModel()
+        val spoken = m.normalizeText(text) // what the model will say: numbers, dates and the like as words
+        if (spoken != text) Log.i(TAG, "spoken as: $spoken")
         m.session(v, SynthParams(temp = 0.3f, seed = 0)).use { session ->
             AudioTrackPlayer(m.sampleRate).use { player ->
                 if (prewarm) player.prewarm()
@@ -158,6 +160,7 @@ class MainActivity : AppCompatActivity() {
                             "playback head passed the first sample at ${ms(timing.headPassedFirstFrameNanos)} ms and the chunk's end at " +
                             "${ms(timing.headPassedFirstChunkNanos)} ms (mixer side, output latency not included)"
                     val line = "done: ${session.frames} steps, ${audioMs} ms audio\n" +
+                        (if (spoken != text) "spoken as: $spoken\n" else "") +
                         "prime ${tPrime} ms, first chunk ${firstChunkMs} ms, worst step ${worstStepMs} ms (80 ms budget)\n" +
                         "step time ${synthMs} ms for ${audioMs} ms of audio: RTF ${"%.1f".format(100.0 * synthMs / audioMs)} % (playback pacing excluded)" +
                         playback

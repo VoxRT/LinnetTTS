@@ -168,6 +168,42 @@ class SmokeTest {
         }
     }
 
+    /**
+     * Text normalization: on by default, English for weights without `lang`, `normalize = false` says the text as
+     * given, an unknown language is rejected and changes nothing, and the audio of a raw text equals that of its
+     * normalized form passed with normalization off.
+     */
+    @Test
+    fun textNormalization() {
+        assumeAssets()
+        assertTrue(LinnetModel.textnormVersion.isNotEmpty())
+        LinnetModel(weights, tokenizer).use { model ->
+            assertEquals("en", model.language)
+            val spoken = model.normalizeText("I have 2 cats.")
+            assertEquals("I have two cats.", spoken)
+            assertEquals("I have 2 cats.", model.normalizeText("I have 2 cats.", SynthParams(normalize = false)))
+            assertEquals("Hello there.", model.normalizeText("Hello there."))
+            try {
+                model.setLanguage("tlh")
+                throw AssertionError("expected LinnetException")
+            } catch (e: LinnetException) {
+                assertEquals(LinnetException.INVALID_ARG, e.code)
+            }
+            assertEquals("en", model.language)
+            model.loadVoice(voiceFile).use { voice ->
+                val params = SynthParams(seed = 3, maxFrames = 6)
+                val a = model.synthesize("I have 2 cats.", voice, params)
+                val b = model.synthesize(spoken, voice, params.copy(normalize = false))
+                assertArrayEquals(a, b, 0f)
+                model.session(voice, params).use { s ->
+                    s.prime("I have 2 cats.")
+                    val streamed = s.chunks().flatMap { it.asIterable() }.toFloatArray()
+                    assertArrayEquals(a, streamed, 0f)
+                }
+            }
+        }
+    }
+
     @Test
     fun sessionOutlivesModelAndErrorsAreTyped() {
         assumeAssets()

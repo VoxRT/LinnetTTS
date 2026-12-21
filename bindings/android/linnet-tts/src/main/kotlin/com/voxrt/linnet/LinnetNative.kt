@@ -14,6 +14,7 @@ internal object LinnetNative {
     }
 
     external fun version(): String
+    external fun textnormVersion(): String
 
     // Model
     external fun modelLoad(weightsPath: String, tokenizerPath: String): Long
@@ -26,6 +27,9 @@ internal object LinnetNative {
     external fun latentDim(model: Long): Int
     external fun outputDelay(model: Long): Int
     external fun tokenize(model: Long, text: String): IntArray
+    external fun modelLanguage(model: Long): String
+    external fun modelSetLanguage(model: Long, lang: String)
+    external fun normalizeText(model: Long, text: String, normalize: Boolean, allowDigitsPassthrough: Boolean): String
     external fun synthesize(
         model: Long,
         voice: Long,
@@ -36,6 +40,8 @@ internal object LinnetNative {
         eosThreshold: Float,
         seed: Long,
         threads: Int,
+        normalize: Boolean,
+        allowDigitsPassthrough: Boolean,
     ): FloatArray
 
     // Voice
@@ -59,6 +65,8 @@ internal object LinnetNative {
         eosThreshold: Float,
         seed: Long,
         threads: Int,
+        normalize: Boolean,
+        allowDigitsPassthrough: Boolean,
     ): Long
     external fun sessionFree(session: Long)
     external fun sessionPrime(session: Long, text: String)
