@@ -1,0 +1,332 @@
+{"id": "de-gate-01", "class": "GATE", "input": "Die Besprechung ist am 3. März um 16:30 Uhr; die Rechnung belief sich auf 1.245,50 €, das sind etwa 12 Prozent mehr als 2019.", "expected": "Die Besprechung ist am dritten März um sechzehn Uhr dreißig; die Rechnung belief sich auf eintausendzweihundertfünfundvierzig Euro fünfzig, das sind etwa zwölf Prozent mehr als zweitausendneunzehn."}
+{"id": "de-gate-02", "class": "GATE", "input": "Die Bestellnummer ist 4721.", "expected": "Die Bestellnummer ist viertausendsiebenhunderteinundzwanzig."}
+{"id": "de-gate-03", "class": "GATE", "input": "Insgesamt sind es 19,99 € mit einem Rabatt von 4,50 €.", "expected": "Insgesamt sind es neunzehn Euro neunundneunzig mit einem Rabatt von vier Euro fünfzig."}
+{"id": "de-gate-04", "class": "GATE", "input": "Die Besprechung ist für den 21. März 2026 um 9:45 Uhr angesetzt.", "expected": "Die Besprechung ist für den einundzwanzigsten März zweitausendsechsundzwanzig um neun Uhr fünfundvierzig angesetzt."}
+{"id": "de-gate-05", "class": "GATE", "input": "Bitte vor Freitag auf Version 8.4.9 aktualisieren.", "expected": "Bitte vor Freitag auf Version acht Punkt vier Punkt neun aktualisieren."}
+{"id": "de-gate-06", "class": "GATE", "input": "Rufen Sie uns unter 555-0142 zwischen 9 und 17 Uhr an.", "expected": "Rufen Sie uns unter fünf fünf fünf, null eins vier zwei zwischen neun und siebzehn Uhr an."}
+{"id": "de-gate-07", "class": "GATE", "input": "Rechnung 77 über 1.250 € ist am 03.10.2026 fällig.", "expected": "Rechnung siebenundsiebzig über eintausendzweihundertfünfzig Euro ist am dritten Oktober zweitausendsechsundzwanzig fällig."}
+{"id": "de-gate-08", "class": "GATE", "input": "Die Bestellnummer ist viertausendsiebenhunderteinundzwanzig.", "expected": "Die Bestellnummer ist viertausendsiebenhunderteinundzwanzig."}
+{"id": "de-gate-09", "class": "GATE", "input": "Noch nicht.", "expected": "Noch nicht."}
+{"id": "de-gate-10", "class": "GATE", "input": "Das Wetter ist heute überraschend warm für diese Jahreszeit.", "expected": "Das Wetter ist heute überraschend warm für diese Jahreszeit."}
+{"id": "de-gate-11", "class": "GATE", "input": "Könnten Sie bitte das Fenster schließen, bevor Sie gehen?", "expected": "Könnten Sie bitte das Fenster schließen, bevor Sie gehen?"}
+{"id": "de-gate-12", "class": "GATE", "input": "Hat gestern Abend jemand daran gedacht, die Hintertür abzuschließen?", "expected": "Hat gestern Abend jemand daran gedacht, die Hintertür abzuschließen?"}
+{"id": "de-gate-13", "class": "GATE", "input": "Als der Zug endlich aus dem Bahnhof rollte, wurde es im Wagen still, und lange sprach niemand; die Felder zogen im schwindenden Licht am Fenster vorbei, in den Gehöften gingen ein paar Lampen an, und der Schaffner ging langsam den Gang entlang, prüfte wortlos jede Fahrkarte und nickte höflich, bevor er zum nächsten Wagen weiterging.", "expected": "Als der Zug endlich aus dem Bahnhof rollte, wurde es im Wagen still, und lange sprach niemand; die Felder zogen im schwindenden Licht am Fenster vorbei, in den Gehöften gingen ein paar Lampen an, und der Schaffner ging langsam den Gang entlang, prüfte wortlos jede Fahrkarte und nickte höflich, bevor er zum nächsten Wagen weiterging."}
+{"id": "de-gate-14", "class": "GATE", "input": "Die Bibliothek öffnet werktags um neun, und der Lesesaal im zweiten Stock bleibt ruhig, bis der Nachmittagsandrang beginnt.", "expected": "Die Bibliothek öffnet werktags um neun, und der Lesesaal im zweiten Stock bleibt ruhig, bis der Nachmittagsandrang beginnt."}
+{"id": "de-gate-15", "class": "GATE", "input": "Könnten Sie mir den blauen Ordner vom Regal geben? Ich habe gestern Abend meine Notizen darin gelassen und brauche sie vor dem Mittagessen.", "expected": "Könnten Sie mir den blauen Ordner vom Regal geben? Ich habe gestern Abend meine Notizen darin gelassen und brauche sie vor dem Mittagessen."}
+{"id": "de-gate-16", "class": "GATE", "input": "Insgesamt sind es neunzehn Euro neunundneunzig mit einem Rabatt von vier Euro fünfzig.", "expected": "Insgesamt sind es neunzehn Euro neunundneunzig mit einem Rabatt von vier Euro fünfzig."}
+{"id": "de-gate-17", "class": "GATE", "input": "Die Besprechung ist für den einundzwanzigsten März zweitausendsechsundzwanzig um neun Uhr fünfundvierzig angesetzt.", "expected": "Die Besprechung ist für den einundzwanzigsten März zweitausendsechsundzwanzig um neun Uhr fünfundvierzig angesetzt."}
+{"id": "de-cardinal-01", "class": "CARDINAL", "input": "Ich habe 3 Katzen.", "expected": "Ich habe drei Katzen."}
+{"id": "de-cardinal-02", "class": "CARDINAL", "input": "Es kamen 21 Gäste.", "expected": "Es kamen einundzwanzig Gäste."}
+{"id": "de-cardinal-03", "class": "CARDINAL", "input": "Das Buch hat 101 Seiten.", "expected": "Das Buch hat einhunderteins Seiten."}
+{"id": "de-cardinal-04", "class": "CARDINAL", "input": "Der Saal fasst 1.000 Personen.", "expected": "Der Saal fasst eintausend Personen."}
+{"id": "de-cardinal-05", "class": "CARDINAL", "input": "Rund 10.000 Besucher kamen.", "expected": "Rund zehntausend Besucher kamen."}
+{"id": "de-cardinal-06", "class": "CARDINAL", "input": "Die Stadt hat 1.000.000 Einwohner.", "expected": "Die Stadt hat eine Million Einwohner."}
+{"id": "de-cardinal-07", "class": "CARDINAL", "input": "Es wurden 2.500.000 Exemplare verkauft.", "expected": "Es wurden zwei Millionen fünfhunderttausend Exemplare verkauft."}
+{"id": "de-cardinal-08", "class": "CARDINAL", "input": "Genau 1.234.567 Zeichen.", "expected": "Genau eine Million zweihundertvierunddreißigtausendfünfhundertsiebenundsechzig Zeichen."}
+{"id": "de-cardinal-09", "class": "CARDINAL", "input": "Der Zähler steht auf 0.", "expected": "Der Zähler steht auf null."}
+{"id": "de-cardinal-10", "class": "CARDINAL", "input": "Nimm 1 oder 2.", "expected": "Nimm eins oder zwei."}
+{"id": "de-cardinal-11", "class": "CARDINAL", "input": "Siehe Seite 1.", "expected": "Siehe Seite eins."}
+{"id": "de-cardinal-12", "class": "CARDINAL", "input": "Zimmer 12 ist frei.", "expected": "Zimmer zwölf ist frei."}
+{"id": "de-cardinal-13", "class": "CARDINAL", "input": "Kapitel 7 beginnt hier.", "expected": "Kapitel sieben beginnt hier."}
+{"id": "de-cardinal-14", "class": "CARDINAL", "input": "Es waren 1 000 Leute.", "expected": "Es waren eintausend Leute."}
+{"id": "de-cardinal-15", "class": "CARDINAL", "input": "Mit 1 Klick fertig.", "expected": "Mit ein Klick fertig."}
+{"id": "de-cardinal-16", "class": "CARDINAL", "input": "Es fehlen -3 Punkte.", "expected": "Es fehlen minus drei Punkte."}
+{"id": "de-cardinal-17", "class": "CARDINAL", "input": "Die Antwort ist 42.", "expected": "Die Antwort ist zweiundvierzig."}
+{"id": "de-cardinal-18", "class": "CARDINAL", "input": "Nr. 7 bitte.", "expected": "Nr. sieben bitte."}
+{"id": "de-decimal-01", "class": "DECIMAL", "input": "Der Wert liegt bei 1,5.", "expected": "Der Wert liegt bei eins Komma fünf."}
+{"id": "de-decimal-02", "class": "DECIMAL", "input": "Nur 0,3 mm dick.", "expected": "Nur null Komma drei Millimeter dick."}
+{"id": "de-decimal-03", "class": "DECIMAL", "input": "Pi ist etwa 3,14.", "expected": "Pi ist etwa drei Komma eins vier."}
+{"id": "de-decimal-04", "class": "DECIMAL", "input": "Der Umsatz stieg auf 1.234,5 Punkte.", "expected": "Der Umsatz stieg auf eintausendzweihundertvierunddreißig Komma fünf Punkte."}
+{"id": "de-decimal-05", "class": "DECIMAL", "input": "Die Abweichung beträgt -0,5.", "expected": "Die Abweichung beträgt minus null Komma fünf."}
+{"id": "de-decimal-06", "class": "DECIMAL", "input": "Der Faktor ist 1,000.", "expected": "Der Faktor ist eins Komma null null null."}
+{"id": "de-decimal-07", "class": "DECIMAL", "input": "Es dauert 1,5 Stunden.", "expected": "Es dauert eins Komma fünf Stunden."}
+{"id": "de-decimal-08", "class": "DECIMAL", "input": "Etwa 1,5 Millionen Menschen.", "expected": "Etwa eins Komma fünf Millionen Menschen."}
+{"id": "de-percent-01", "class": "PERCENT", "input": "Das sind 12 Prozent mehr.", "expected": "Das sind zwölf Prozent mehr."}
+{"id": "de-percent-02", "class": "PERCENT", "input": "Nur 50 % kamen.", "expected": "Nur fünfzig Prozent kamen."}
+{"id": "de-percent-03", "class": "PERCENT", "input": "Nur 50% kamen.", "expected": "Nur fünfzig Prozent kamen."}
+{"id": "de-percent-04", "class": "PERCENT", "input": "Ein Plus von 1 %.", "expected": "Ein Plus von ein Prozent."}
+{"id": "de-percent-05", "class": "PERCENT", "input": "Ein Plus von 0,5 %.", "expected": "Ein Plus von null Komma fünf Prozent."}
+{"id": "de-percent-06", "class": "PERCENT", "input": "Eine 50%ige Chance.", "expected": "Eine fünfzigprozentige Chance."}
+{"id": "de-percent-07", "class": "PERCENT", "input": "Das ist 100%ig sicher.", "expected": "Das ist hundertprozentig sicher."}
+{"id": "de-percent-08", "class": "PERCENT", "input": "Eine 5-prozentige Lösung.", "expected": "Eine fünfprozentige Lösung."}
+{"id": "de-percent-09", "class": "PERCENT", "input": "Mit 5 ‰ Gefälle.", "expected": "Mit fünf Promille Gefälle."}
+{"id": "de-money-01", "class": "MONEY", "input": "Das kostet 5 €.", "expected": "Das kostet fünf Euro."}
+{"id": "de-money-02", "class": "MONEY", "input": "Das kostet 1 €.", "expected": "Das kostet ein Euro."}
+{"id": "de-money-03", "class": "MONEY", "input": "Das kostet 1,00 €.", "expected": "Das kostet ein Euro."}
+{"id": "de-money-04", "class": "MONEY", "input": "Das kostet 0,50 €.", "expected": "Das kostet fünfzig Cent."}
+{"id": "de-money-05", "class": "MONEY", "input": "Das kostet 0,01 €.", "expected": "Das kostet ein Cent."}
+{"id": "de-money-06", "class": "MONEY", "input": "Das kostet 5,05 €.", "expected": "Das kostet fünf Euro fünf Cent."}
+{"id": "de-money-07", "class": "MONEY", "input": "Das kostet € 5.", "expected": "Das kostet fünf Euro."}
+{"id": "de-money-08", "class": "MONEY", "input": "Das kostet EUR 5.", "expected": "Das kostet fünf Euro."}
+{"id": "de-money-09", "class": "MONEY", "input": "Das kostet 5 EUR.", "expected": "Das kostet fünf Euro."}
+{"id": "de-money-10", "class": "MONEY", "input": "Das kostet 23 Euro.", "expected": "Das kostet dreiundzwanzig Euro."}
+{"id": "de-money-11", "class": "MONEY", "input": "Das kostet 5 Euro 50.", "expected": "Das kostet fünf Euro fünfzig."}
+{"id": "de-money-12", "class": "MONEY", "input": "Das kostet 5,- €.", "expected": "Das kostet fünf Euro."}
+{"id": "de-money-13", "class": "MONEY", "input": "Das kostet 4,5 €.", "expected": "Das kostet vier Euro fünfzig."}
+{"id": "de-money-14", "class": "MONEY", "input": "Ein Budget von 1 Mio. €.", "expected": "Ein Budget von eine Million Euro."}
+{"id": "de-money-15", "class": "MONEY", "input": "Ein Budget von 2,5 Mrd. Euro.", "expected": "Ein Budget von zwei Komma fünf Milliarden Euro."}
+{"id": "de-money-16", "class": "MONEY", "input": "Ein Budget von 5 Mio. €.", "expected": "Ein Budget von fünf Millionen Euro."}
+{"id": "de-money-17", "class": "MONEY", "input": "Das kostet 20 $.", "expected": "Das kostet zwanzig Dollar."}
+{"id": "de-money-18", "class": "MONEY", "input": "Das kostet $ 20.", "expected": "Das kostet zwanzig Dollar."}
+{"id": "de-money-19", "class": "MONEY", "input": "Das kostet £ 5.", "expected": "Das kostet fünf Pfund."}
+{"id": "de-money-20", "class": "MONEY", "input": "Das kostet 100 CHF.", "expected": "Das kostet einhundert Franken."}
+{"id": "de-money-21", "class": "MONEY", "input": "Ein Minus von -5 €.", "expected": "Ein Minus von minus fünf Euro."}
+{"id": "de-money-22", "class": "MONEY", "input": "Das kostet 19,99 Euro.", "expected": "Das kostet neunzehn Euro neunundneunzig."}
+{"id": "de-money-23", "class": "MONEY", "input": "Das kostet 1.000 €.", "expected": "Das kostet eintausend Euro."}
+{"id": "de-money-24", "class": "MONEY", "input": "Das kostet 5 ct mehr.", "expected": "Das kostet fünf Cent mehr."}
+{"id": "de-measure-01", "class": "MEASURE", "input": "Ein Sack mit 5 kg.", "expected": "Ein Sack mit fünf Kilogramm."}
+{"id": "de-measure-02", "class": "MEASURE", "input": "Ein Sack mit 1 kg.", "expected": "Ein Sack mit ein Kilogramm."}
+{"id": "de-measure-03", "class": "MEASURE", "input": "Warte 1 Minute.", "expected": "Warte eine Minute."}
+{"id": "de-measure-04", "class": "MEASURE", "input": "Warte 90 Minuten.", "expected": "Warte neunzig Minuten."}
+{"id": "de-measure-05", "class": "MEASURE", "input": "Tempo 10 km/h.", "expected": "Tempo zehn Kilometer pro Stunde."}
+{"id": "de-measure-06", "class": "MEASURE", "input": "Eine Fläche von 2 m².", "expected": "Eine Fläche von zwei Quadratmeter."}
+{"id": "de-measure-07", "class": "MEASURE", "input": "Eine Flasche mit 500 ml.", "expected": "Eine Flasche mit fünfhundert Milliliter."}
+{"id": "de-measure-08", "class": "MEASURE", "input": "Eine Flasche mit 1 l.", "expected": "Eine Flasche mit ein Liter."}
+{"id": "de-measure-09", "class": "MEASURE", "input": "Noch 30 Min. bis zum Start.", "expected": "Noch dreißig Minuten bis zum Start."}
+{"id": "de-measure-10", "class": "MEASURE", "input": "Die Fahrt dauert 5 Std.", "expected": "Die Fahrt dauert fünf Stunden."}
+{"id": "de-measure-11", "class": "MEASURE", "input": "Heute sind es 20 °C.", "expected": "Heute sind es zwanzig Grad Celsius."}
+{"id": "de-measure-12", "class": "MEASURE", "input": "Heute sind es -5 °C.", "expected": "Heute sind es minus fünf Grad Celsius."}
+{"id": "de-measure-13", "class": "MEASURE", "input": "Heute sind es −5°C.", "expected": "Heute sind es minus fünf Grad Celsius."}
+{"id": "de-measure-14", "class": "MEASURE", "input": "Eine Drehung um 360°.", "expected": "Eine Drehung um dreihundertsechzig Grad."}
+{"id": "de-measure-15", "class": "MEASURE", "input": "Der Speicher hat 16 GB.", "expected": "Der Speicher hat sechzehn Gigabyte."}
+{"id": "de-measure-16", "class": "MEASURE", "input": "Eine Latenz von 500 ms.", "expected": "Eine Latenz von fünfhundert Millisekunden."}
+{"id": "de-measure-17", "class": "MEASURE", "input": "Ein Akku mit 5.000 mAh.", "expected": "Ein Akku mit fünftausend Milliamperestunden."}
+{"id": "de-measure-18", "class": "MEASURE", "input": "Das Spiel läuft mit 60 fps.", "expected": "Das Spiel läuft mit sechzig Bilder pro Sekunde."}
+{"id": "de-measure-19", "class": "MEASURE", "input": "Ein Verbrauch von 2 kWh.", "expected": "Ein Verbrauch von zwei Kilowattstunden."}
+{"id": "de-measure-20", "class": "MEASURE", "input": "Das dauert 3 Jahre.", "expected": "Das dauert drei Jahre."}
+{"id": "de-measure-21", "class": "MEASURE", "input": "Das dauert 1 Jahr.", "expected": "Das dauert ein Jahr."}
+{"id": "de-measure-22", "class": "MEASURE", "input": "Das war vor 1 Jahr.", "expected": "Das war vor einem Jahr."}
+{"id": "de-measure-23", "class": "MEASURE", "input": "Bitte 5 Stück liefern.", "expected": "Bitte fünf Stück liefern."}
+{"id": "de-measure-24", "class": "MEASURE", "input": "Bitte 2019 Stück liefern.", "expected": "Bitte zweitausendneunzehn Stück liefern."}
+{"id": "de-measure-25", "class": "MEASURE", "input": "Es hat 0 Grad.", "expected": "Es hat null Grad."}
+{"id": "de-measure-26", "class": "MEASURE", "input": "Ein Feld von 3 × 4 m.", "expected": "Ein Feld von drei mal vier Meter."}
+{"id": "de-measure-27", "class": "MEASURE", "input": "Ein Motor mit 200 PS.", "expected": "Ein Motor mit zweihundert PS."}
+{"id": "de-measure-28", "class": "MEASURE", "input": "Ein Paket mit 100 g.", "expected": "Ein Paket mit einhundert Gramm."}
+{"id": "de-measure-29", "class": "MEASURE", "input": "Seit 1 Woche krank.", "expected": "Seit einer Woche krank."}
+{"id": "de-measure-30", "class": "MEASURE", "input": "In 1 Monat ist Urlaub.", "expected": "In einem Monat ist Urlaub."}
+{"id": "de-date-01", "class": "DATE", "input": "Wir treffen uns am 3.3.2026.", "expected": "Wir treffen uns am dritten März zweitausendsechsundzwanzig."}
+{"id": "de-date-02", "class": "DATE", "input": "Wir treffen uns am 03.03.2026.", "expected": "Wir treffen uns am dritten März zweitausendsechsundzwanzig."}
+{"id": "de-date-03", "class": "DATE", "input": "3. März 2026 war ein Dienstag.", "expected": "Dritter März zweitausendsechsundzwanzig war ein Dienstag."}
+{"id": "de-date-04", "class": "DATE", "input": "Datum: 2026-03-03.", "expected": "Datum: dritter März zweitausendsechsundzwanzig."}
+{"id": "de-date-05", "class": "DATE", "input": "Wir sehen uns am 15.12.", "expected": "Wir sehen uns am fünfzehnten Dezember."}
+{"id": "de-date-06", "class": "DATE", "input": "Wir sehen uns am 15.12. um 10 Uhr.", "expected": "Wir sehen uns am fünfzehnten Dezember um zehn Uhr."}
+{"id": "de-date-07", "class": "DATE", "input": "Heute ist der 21.12.", "expected": "Heute ist der einundzwanzigste Dezember."}
+{"id": "de-date-08", "class": "DATE", "input": "Die Messe läuft vom 21. bis 23. April.", "expected": "Die Messe läuft vom einundzwanzigsten bis dreiundzwanzigsten April."}
+{"id": "de-date-09", "class": "DATE", "input": "Der 1. Mai ist frei.", "expected": "Der erste Mai ist frei."}
+{"id": "de-date-10", "class": "DATE", "input": "Am 1. Mai ist frei.", "expected": "Am ersten Mai ist frei."}
+{"id": "de-date-11", "class": "DATE", "input": "Montag, 3. März.", "expected": "Montag, dritter März."}
+{"id": "de-date-12", "class": "DATE", "input": "Am Montag, dem 3. März, öffnen wir.", "expected": "Am Montag, dem dritten März, öffnen wir."}
+{"id": "de-date-13", "class": "DATE", "input": "Gültig bis 3. März.", "expected": "Gültig bis dritten März."}
+{"id": "de-date-14", "class": "DATE", "input": "Seit dem 1. Januar 2020 gilt das.", "expected": "Seit dem ersten Januar zweitausendzwanzig gilt das."}
+{"id": "de-date-15", "class": "DATE", "input": "Fällig am 3. Okt. 2026.", "expected": "Fällig am dritten Oktober zweitausendsechsundzwanzig."}
+{"id": "de-date-16", "class": "DATE", "input": "Fällig am 03.10.26.", "expected": "Fällig am dritten Oktober sechsundzwanzig."}
+{"id": "de-date-17", "class": "DATE", "input": "Am 1.1. beginnt das Jahr.", "expected": "Am ersten Januar beginnt das Jahr."}
+{"id": "de-date-18", "class": "DATE", "input": "Der Termin ist 3.–5. Mai.", "expected": "Der Termin ist dritter bis fünfter Mai."}
+{"id": "de-date-19", "class": "DATE", "input": "Fr., 3. März.", "expected": "Fr., dritter März."}
+{"id": "de-date-20", "class": "DATE", "input": "Das war am 3 März.", "expected": "Das war am drei März."}
+{"id": "de-date-21", "class": "DATE", "input": "Am 15.12. Dann ist Schluss.", "expected": "Am fünfzehnten Dezember. Dann ist Schluss."}
+{"id": "de-date-22", "class": "DATE", "input": "Wir sehen uns am 15.12. in Köln.", "expected": "Wir sehen uns am fünfzehnten Dezember in Köln."}
+{"id": "de-year-01", "class": "YEAR", "input": "Das war 2019 anders.", "expected": "Das war zweitausendneunzehn anders."}
+{"id": "de-year-02", "class": "YEAR", "input": "Das war 1999 anders.", "expected": "Das war neunzehnhundertneunundneunzig anders."}
+{"id": "de-year-03", "class": "YEAR", "input": "Die Zahl 1066 ist bekannt.", "expected": "Die Zahl eintausendsechsundsechzig ist bekannt."}
+{"id": "de-year-04", "class": "YEAR", "input": "Im Jahr 1066 war das.", "expected": "Im Jahr tausendsechsundsechzig war das."}
+{"id": "de-year-05", "class": "YEAR", "input": "Im Jahr 1000 war das.", "expected": "Im Jahr tausend war das."}
+{"id": "de-year-06", "class": "YEAR", "input": "Ab 1500 änderte sich alles.", "expected": "Ab fünfzehnhundert änderte sich alles."}
+{"id": "de-year-07", "class": "YEAR", "input": "Seit 2000 gibt es das.", "expected": "Seit zweitausend gibt es das."}
+{"id": "de-year-08", "class": "YEAR", "input": "Um 1900 herum.", "expected": "Um neunzehnhundert herum."}
+{"id": "de-year-09", "class": "YEAR", "input": "Geboren 1905.", "expected": "Geboren neunzehnhundertfünf."}
+{"id": "de-year-10", "class": "YEAR", "input": "Seit 1990 wohnt er hier.", "expected": "Seit neunzehnhundertneunzig wohnt er hier."}
+{"id": "de-year-11", "class": "YEAR", "input": "Der Krieg dauerte von 1914 bis 1918.", "expected": "Der Krieg dauerte von neunzehnhundertvierzehn bis neunzehnhundertachtzehn."}
+{"id": "de-year-12", "class": "YEAR", "input": "Die Jahre 1990–1995 waren wichtig.", "expected": "Die Jahre neunzehnhundertneunzig bis neunzehnhundertfünfundneunzig waren wichtig."}
+{"id": "de-year-13", "class": "YEAR", "input": "Musik der 1990er.", "expected": "Musik der neunzehnhundertneunziger."}
+{"id": "de-year-14", "class": "YEAR", "input": "Mode der 20er Jahre.", "expected": "Mode der zwanziger Jahre."}
+{"id": "de-year-15", "class": "YEAR", "input": "In den 1990ern war das üblich.", "expected": "In den neunzehnhundertneunzigern war das üblich."}
+{"id": "de-year-16", "class": "YEAR", "input": "Die 1990er-Jahre waren laut.", "expected": "Die neunzehnhundertneunziger Jahre waren laut."}
+{"id": "de-year-17", "class": "YEAR", "input": "Es kostete 2005 Mark.", "expected": "Es kostete zweitausendfünf Mark."}
+{"id": "de-year-18", "class": "YEAR", "input": "Im Jahr 2100 vielleicht.", "expected": "Im Jahr zweitausendeinhundert vielleicht."}
+{"id": "de-year-19", "class": "YEAR", "input": "Die Zahl 1499 ist ungerade.", "expected": "Die Zahl eintausendvierhundertneunundneunzig ist ungerade."}
+{"id": "de-year-20", "class": "YEAR", "input": "Zimmer 1905 ist belegt.", "expected": "Zimmer eintausendneunhundertfünf ist belegt."}
+{"id": "de-year-21", "class": "YEAR", "input": "Es kamen etwa 1800 Menschen.", "expected": "Es kamen etwa eintausendachthundert Menschen."}
+{"id": "de-year-22", "class": "YEAR", "input": "Er kam 2000. Danach blieb er.", "expected": "Er kam zweitausend. Danach blieb er."}
+{"id": "de-year-23", "class": "YEAR", "input": "Im März 2026 war es kalt.", "expected": "Im März zweitausendsechsundzwanzig war es kalt."}
+{"id": "de-year-24", "class": "YEAR", "input": "Ab 1200 Euro aufwärts.", "expected": "Ab eintausendzweihundert Euro aufwärts."}
+{"id": "de-year-25", "class": "YEAR", "input": "Seit 1800 Stück im Lager.", "expected": "Seit eintausendachthundert Stück im Lager."}
+{"id": "de-year-26", "class": "YEAR", "input": "2019 war ein gutes Jahr.", "expected": "Zweitausendneunzehn war ein gutes Jahr."}
+{"id": "de-year-27", "class": "YEAR", "input": "Saison 2024-2025 beginnt.", "expected": "Saison zweitausendvierundzwanzig bis zweitausendfünfundzwanzig beginnt."}
+{"id": "de-ordinal-01", "class": "ORDINAL", "input": "Er holte den 2. Platz.", "expected": "Er holte den zweiten Platz."}
+{"id": "de-ordinal-02", "class": "ORDINAL", "input": "Der 2. Platz ging an Müller.", "expected": "Der zweite Platz ging an Müller."}
+{"id": "de-ordinal-03", "class": "ORDINAL", "input": "Wir wohnen im 2. Stock.", "expected": "Wir wohnen im zweiten Stock."}
+{"id": "de-ordinal-04", "class": "ORDINAL", "input": "Zum 3. Mal gewonnen.", "expected": "Zum dritten Mal gewonnen."}
+{"id": "de-ordinal-05", "class": "ORDINAL", "input": "Die 3. Runde beginnt.", "expected": "Die dritte Runde beginnt."}
+{"id": "de-ordinal-06", "class": "ORDINAL", "input": "Das 1. Kapitel ist kurz.", "expected": "Das erste Kapitel ist kurz."}
+{"id": "de-ordinal-07", "class": "ORDINAL", "input": "In der 2. Hälfte drehte das Spiel.", "expected": "In der zweiten Hälfte drehte das Spiel."}
+{"id": "de-ordinal-08", "class": "ORDINAL", "input": "Ein 2. Mal passiert das nicht.", "expected": "Ein zweites Mal passiert das nicht."}
+{"id": "de-ordinal-09", "class": "ORDINAL", "input": "Einen 2. Versuch gibt es.", "expected": "Einen zweiten Versuch gibt es."}
+{"id": "de-ordinal-10", "class": "ORDINAL", "input": "Kunst des 20. Jahrhunderts.", "expected": "Kunst des zwanzigsten Jahrhunderts."}
+{"id": "de-ordinal-11", "class": "ORDINAL", "input": "Im 19. Jh. war das anders.", "expected": "Im neunzehnten Jh. war das anders."}
+{"id": "de-ordinal-12", "class": "ORDINAL", "input": "Spieler der 3. Liga.", "expected": "Spieler der dritten Liga."}
+{"id": "de-ordinal-13", "class": "ORDINAL", "input": "Die 2. größte Stadt.", "expected": "Die zweite größte Stadt."}
+{"id": "de-ordinal-14", "class": "ORDINAL", "input": "Das ist Ludwig XIV.", "expected": "Das ist Ludwig XIV."}
+{"id": "de-ordinal-15", "class": "ORDINAL", "input": "Zum 100. Geburtstag.", "expected": "Zum einhundertsten Geburtstag."}
+{"id": "de-time-01", "class": "TIME", "input": "Treffen um 16:30 Uhr.", "expected": "Treffen um sechzehn Uhr dreißig."}
+{"id": "de-time-02", "class": "TIME", "input": "Treffen um 16:30.", "expected": "Treffen um sechzehn Uhr dreißig."}
+{"id": "de-time-03", "class": "TIME", "input": "Treffen um 19.30 Uhr.", "expected": "Treffen um neunzehn Uhr dreißig."}
+{"id": "de-time-04", "class": "TIME", "input": "Treffen um 9 Uhr.", "expected": "Treffen um neun Uhr."}
+{"id": "de-time-05", "class": "TIME", "input": "Treffen um 12:00.", "expected": "Treffen um zwölf Uhr."}
+{"id": "de-time-06", "class": "TIME", "input": "Treffen um 12 Uhr.", "expected": "Treffen um zwölf Uhr."}
+{"id": "de-time-07", "class": "TIME", "input": "Schluss um 24:00.", "expected": "Schluss um vierundzwanzig Uhr."}
+{"id": "de-time-08", "class": "TIME", "input": "Abfahrt um 00:30.", "expected": "Abfahrt um null Uhr dreißig."}
+{"id": "de-time-09", "class": "TIME", "input": "Treffen um 1 Uhr.", "expected": "Treffen um ein Uhr."}
+{"id": "de-time-10", "class": "TIME", "input": "Treffen um 1:30.", "expected": "Treffen um ein Uhr dreißig."}
+{"id": "de-time-11", "class": "TIME", "input": "Treffen um 16:05 Uhr.", "expected": "Treffen um sechzehn Uhr fünf."}
+{"id": "de-time-12", "class": "TIME", "input": "Treffen um 13:30 Uhr.", "expected": "Treffen um dreizehn Uhr dreißig."}
+{"id": "de-time-13", "class": "TIME", "input": "Die Laufzeit beträgt 1:30:45.", "expected": "Die Laufzeit beträgt eine Stunde dreißig Minuten fünfundvierzig Sekunden."}
+{"id": "de-time-14", "class": "TIME", "input": "Die Laufzeit beträgt 0:45:10.", "expected": "Die Laufzeit beträgt fünfundvierzig Minuten zehn Sekunden."}
+{"id": "de-time-15", "class": "TIME", "input": "Die Laufzeit beträgt 2:00:00.", "expected": "Die Laufzeit beträgt zwei Stunden."}
+{"id": "de-time-16", "class": "TIME", "input": "Geöffnet 9–17 Uhr.", "expected": "Geöffnet neun bis siebzehn Uhr."}
+{"id": "de-time-17", "class": "TIME", "input": "Geöffnet von 9 bis 17 Uhr.", "expected": "Geöffnet von neun bis siebzehn Uhr."}
+{"id": "de-time-18", "class": "TIME", "input": "Treffen um 15.12 Uhr.", "expected": "Treffen um fünfzehn Uhr zwölf."}
+{"id": "de-time-19", "class": "TIME", "input": "Wir treffen uns um 10.", "expected": "Wir treffen uns um zehn."}
+{"id": "de-time-20", "class": "TIME", "input": "Es steht 2:1.", "expected": "Es steht zwei zu eins."}
+{"id": "de-time-21", "class": "TIME", "input": "Es steht 25:30.", "expected": "Es steht fünfundzwanzig zu dreißig."}
+{"id": "de-telephone-01", "class": "TELEPHONE", "input": "Meine Nummer ist 0151 2345678.", "expected": "Meine Nummer ist null eins fünf eins, zwei drei vier fünf sechs sieben acht."}
+{"id": "de-telephone-02", "class": "TELEPHONE", "input": "Erreichbar unter +49 30 1234567.", "expected": "Erreichbar unter plus neunundvierzig, drei null, eins zwei drei vier fünf sechs sieben."}
+{"id": "de-telephone-03", "class": "TELEPHONE", "input": "Tel. 030 123456", "expected": "Tel. null drei null, eins zwei drei vier fünf sechs"}
+{"id": "de-telephone-04", "class": "TELEPHONE", "input": "Im Notfall Notruf 112 wählen.", "expected": "Im Notfall Notruf eins eins zwei wählen."}
+{"id": "de-telephone-05", "class": "TELEPHONE", "input": "Hotline 0800 123 456 7.", "expected": "Hotline null acht null null, eins zwei drei, vier fünf sechs, sieben."}
+{"id": "de-telephone-06", "class": "TELEPHONE", "input": "Rückruf unter 030/1234567.", "expected": "Rückruf unter null drei null, eins zwei drei vier fünf sechs sieben."}
+{"id": "de-telephone-07", "class": "TELEPHONE", "input": "Die Rufnummer 12345678 anrufen.", "expected": "Die Rufnummer eins zwei drei vier fünf sechs sieben acht anrufen."}
+{"id": "de-telephone-08", "class": "TELEPHONE", "input": "Handy: 0170 1234567", "expected": "Handy: null eins sieben null, eins zwei drei vier fünf sechs sieben"}
+{"id": "de-digits-01", "class": "DIGITS", "input": "Nummer 007 meldet sich.", "expected": "Nummer null null sieben meldet sich."}
+{"id": "de-digits-02", "class": "DIGITS", "input": "PLZ 10115 gehört zu Berlin.", "expected": "PLZ eins null eins eins fünf gehört zu Berlin."}
+{"id": "de-digits-03", "class": "DIGITS", "input": "Die PIN 0815 ist unsicher.", "expected": "Die PIN null acht eins fünf ist unsicher."}
+{"id": "de-digits-04", "class": "DIGITS", "input": "Seriennummer 12345678 prüfen.", "expected": "Seriennummer eins zwei drei vier fünf sechs sieben acht prüfen."}
+{"id": "de-version-01", "class": "VERSION", "input": "Industrie 4.0 ist ein Schlagwort.", "expected": "Industrie vier Punkt null ist ein Schlagwort."}
+{"id": "de-version-02", "class": "VERSION", "input": "Web 2.0 war gestern.", "expected": "Web zwei Punkt null war gestern."}
+{"id": "de-version-03", "class": "VERSION", "input": "Version 2.1 ist draußen.", "expected": "Version zwei Punkt eins ist draußen."}
+{"id": "de-version-04", "class": "VERSION", "input": "Der Wert 3.14 steht so im Text.", "expected": "Der Wert drei Punkt vierzehn steht so im Text."}
+{"id": "de-version-05", "class": "VERSION", "input": "Der Wert 15.12 steht so im Text.", "expected": "Der Wert fünfzehn Punkt zwölf steht so im Text."}
+{"id": "de-version-06", "class": "VERSION", "input": "Siehe § 3.2.1 der Satzung.", "expected": "Siehe Paragraph drei Punkt zwei Punkt eins der Satzung."}
+{"id": "de-version-07", "class": "VERSION", "input": "Build 8.04 ist stabil.", "expected": "Build acht Punkt null vier ist stabil."}
+{"id": "de-identifier-01", "class": "IDENTIFIER", "input": "Die RTX 4090 ist schnell.", "expected": "Die RTX viertausendneunzig ist schnell."}
+{"id": "de-identifier-02", "class": "IDENTIFIER", "input": "Die Datei ist UTF-8 kodiert.", "expected": "Die Datei ist UTF acht kodiert."}
+{"id": "de-identifier-03", "class": "IDENTIFIER", "input": "Während COVID-19 blieb alles zu.", "expected": "Während COVID neunzehn blieb alles zu."}
+{"id": "de-identifier-04", "class": "IDENTIFIER", "input": "Ein B2B-Geschäft.", "expected": "Ein B zwei B-Geschäft."}
+{"id": "de-identifier-05", "class": "IDENTIFIER", "input": "Eine MP3 abspielen.", "expected": "Eine MP drei abspielen."}
+{"id": "de-identifier-06", "class": "IDENTIFIER", "input": "Das 5G-Netz wächst.", "expected": "Das fünf G-Netz wächst."}
+{"id": "de-identifier-07", "class": "IDENTIFIER", "input": "H2O ist Wasser.", "expected": "H zwei O ist Wasser."}
+{"id": "de-identifier-08", "class": "IDENTIFIER", "input": "Ein Blatt A4 bitte.", "expected": "Ein Blatt A vier bitte."}
+{"id": "de-identifier-09", "class": "IDENTIFIER", "input": "Das iPhone 15 ist da.", "expected": "Das iPhone fünfzehn ist da."}
+{"id": "de-identifier-10", "class": "IDENTIFIER", "input": "Hartz IV wurde ersetzt.", "expected": "Hartz IV wurde ersetzt."}
+{"id": "de-range-01", "class": "RANGE", "input": "Ziffern von 0 bis 9.", "expected": "Ziffern von null bis neun."}
+{"id": "de-range-02", "class": "RANGE", "input": "Eine Strecke von 70–200 km.", "expected": "Eine Strecke von siebzig bis zweihundert Kilometer."}
+{"id": "de-range-03", "class": "RANGE", "input": "Lieferzeit 3-5 Tage.", "expected": "Lieferzeit drei bis fünf Tage."}
+{"id": "de-range-04", "class": "RANGE", "input": "Dauer 1–2 Stunden.", "expected": "Dauer eins bis zwei Stunden."}
+{"id": "de-range-05", "class": "RANGE", "input": "Sie spielten 4-2-3-1.", "expected": "Sie spielten vier zwei drei eins."}
+{"id": "de-range-06", "class": "RANGE", "input": "Rechne 5 - 3 = 2.", "expected": "Rechne fünf minus drei gleich zwei."}
+{"id": "de-range-07", "class": "RANGE", "input": "Die Strecke Köln–Bonn ist kurz.", "expected": "Die Strecke Köln–Bonn ist kurz."}
+{"id": "de-range-08", "class": "RANGE", "input": "Seiten 5 - 8 lesen.", "expected": "Seiten fünf bis acht lesen."}
+{"id": "de-range-09", "class": "RANGE", "input": "Ein Anstieg von 50 %–60 %.", "expected": "Ein Anstieg von fünfzig bis sechzig Prozent."}
+{"id": "de-range-10", "class": "RANGE", "input": "Preis 5 €–10 €.", "expected": "Preis fünf bis zehn Euro."}
+{"id": "de-range-11", "class": "RANGE", "input": "Temperaturen von 5 °C bis 10 °C.", "expected": "Temperaturen von fünf bis zehn Grad Celsius."}
+{"id": "de-range-12", "class": "RANGE", "input": "Zwischen 5 € und 10 schwankt es.", "expected": "Zwischen fünf Euro und zehn schwankt es."}
+{"id": "de-range-13", "class": "RANGE", "input": "Die Norm ISO 9000-1994 gilt.", "expected": "Die Norm ISO neuntausend bis neunzehnhundertvierundneunzig gilt."}
+{"id": "de-symbol-01", "class": "SYMBOL", "input": "Siehe § 5 Absatz 2.", "expected": "Siehe Paragraph fünf Absatz zwei."}
+{"id": "de-symbol-02", "class": "SYMBOL", "input": "Siehe §§ 5 und 6.", "expected": "Siehe Paragraphen fünf und sechs."}
+{"id": "de-symbol-03", "class": "SYMBOL", "input": "Firma Müller & Söhne.", "expected": "Firma Müller und Söhne."}
+{"id": "de-symbol-04", "class": "SYMBOL", "input": "Es gilt 2 + 2 = 4.", "expected": "Es gilt zwei plus zwei gleich vier."}
+{"id": "de-symbol-05", "class": "SYMBOL", "input": "Wenn a < b gilt.", "expected": "Wenn a kleiner als b gilt."}
+{"id": "de-symbol-06", "class": "SYMBOL", "input": "Wenn x > 5 gilt.", "expected": "Wenn x größer als fünf gilt."}
+{"id": "de-symbol-07", "class": "SYMBOL", "input": "Ein Raster 3 × 4.", "expected": "Ein Raster drei mal vier."}
+{"id": "de-symbol-08", "class": "SYMBOL", "input": "Ein Raster 3x4.", "expected": "Ein Raster drei mal vier."}
+{"id": "de-symbol-09", "class": "SYMBOL", "input": "Die Formel x² gilt.", "expected": "Die Formel x Quadrat gilt."}
+{"id": "de-symbol-10", "class": "SYMBOL", "input": "Nimm ½ Zwiebel.", "expected": "Nimm einhalb Zwiebel."}
+{"id": "de-symbol-11", "class": "SYMBOL", "input": "Nimm ¾ Liter.", "expected": "Nimm drei Viertel Liter."}
+{"id": "de-symbol-12", "class": "SYMBOL", "input": "Siehe Punkt #5.", "expected": "Siehe Punkt Nummer fünf."}
+{"id": "de-symbol-13", "class": "SYMBOL", "input": "Weg A → B.", "expected": "Weg A nach B."}
+{"id": "de-symbol-14", "class": "SYMBOL", "input": "Ergebnis −3.", "expected": "Ergebnis minus drei."}
+{"id": "de-symbol-15", "class": "SYMBOL", "input": "Toleranz ±2.", "expected": "Toleranz plus minus zwei."}
+{"id": "de-symbol-16", "class": "SYMBOL", "input": "Mische 1/2 davon.", "expected": "Mische eins Schrägstrich zwei davon."}
+{"id": "de-symbol-17", "class": "SYMBOL", "input": "Schreib an max@beispiel.de bitte.", "expected": "Schreib an max at beispiel Punkt de bitte."}
+{"id": "de-symbol-18", "class": "SYMBOL", "input": "Besuche www.beispiel.de/seite?id=5 heute.", "expected": "Besuche www Punkt beispiel Punkt de Schrägstrich seite Fragezeichen id gleich fünf heute."}
+{"id": "de-symbol-19", "class": "SYMBOL", "input": "Nimm ¼ Liter.", "expected": "Nimm ein Viertel Liter."}
+{"id": "de-compound-01", "class": "COMPOUND", "input": "Ein 5-kg-Sack Mehl.", "expected": "Ein Fünf-Kilogramm-Sack Mehl."}
+{"id": "de-compound-02", "class": "COMPOUND", "input": "Eine 3-Zimmer-Wohnung.", "expected": "Eine Drei-Zimmer-Wohnung."}
+{"id": "de-compound-03", "class": "COMPOUND", "input": "Ein 10-Euro-Schein.", "expected": "Ein Zehn-Euro-Schein."}
+{"id": "de-compound-04", "class": "COMPOUND", "input": "Der 100-Meter-Lauf.", "expected": "Der Hundert-Meter-Lauf."}
+{"id": "de-compound-05", "class": "COMPOUND", "input": "Eine 1-Euro-Münze.", "expected": "Eine Ein-Euro-Münze."}
+{"id": "de-compound-06", "class": "COMPOUND", "input": "Eine 500-ml-Flasche.", "expected": "Eine Fünfhundert-Milliliter-Flasche."}
+{"id": "de-compound-07", "class": "COMPOUND", "input": "Das Bild ist 3-fach vergrößert.", "expected": "Das Bild ist dreifach vergrößert."}
+{"id": "de-compound-08", "class": "COMPOUND", "input": "Das Verfahren ist 2-stufig.", "expected": "Das Verfahren ist zweistufig."}
+{"id": "de-compound-09", "class": "COMPOUND", "input": "Die 10-Jährige lachte.", "expected": "Die Zehnjährige lachte."}
+{"id": "de-compound-10", "class": "COMPOUND", "input": "Ein 10-jähriges Kind.", "expected": "Ein zehnjähriges Kind."}
+{"id": "de-compound-11", "class": "COMPOUND", "input": "Bitte 2-mal täglich.", "expected": "Bitte zweimal täglich."}
+{"id": "de-compound-12", "class": "COMPOUND", "input": "Der Kurs ist 3-tägig.", "expected": "Der Kurs ist dreitägig."}
+{"id": "de-sentence_end-01", "class": "SENTENCE_END", "input": "Von 20 kamen nur 5. Also ging niemand.", "expected": "Von zwanzig kamen nur fünf. Also ging niemand."}
+{"id": "de-sentence_end-02", "class": "SENTENCE_END", "input": "Ich zähle bis 3.", "expected": "Ich zähle bis drei."}
+{"id": "de-sentence_end-03", "class": "SENTENCE_END", "input": "Wir treffen uns am 3. Dann sehen wir weiter.", "expected": "Wir treffen uns am dritten. Dann sehen wir weiter."}
+{"id": "de-sentence_end-04", "class": "SENTENCE_END", "input": "Das steht in Kapitel 3.", "expected": "Das steht in Kapitel drei."}
+{"id": "de-sentence_end-05", "class": "SENTENCE_END", "input": "Es waren 2019. Alle gingen.", "expected": "Es waren zweitausendneunzehn. Alle gingen."}
+{"id": "de-sentence_end-06", "class": "SENTENCE_END", "input": "Es regnete. 5 Leute blieben.", "expected": "Es regnete. Fünf Leute blieben."}
+{"id": "de-sentence_end-07", "class": "SENTENCE_END", "input": "Fertig! 3 Minuten noch.", "expected": "Fertig! Drei Minuten noch."}
+{"id": "de-enumerator-01", "class": "ENUMERATOR", "input": "1. Milch\n2. Eier", "expected": "Eins. Milch zwei. Eier"}
+{"id": "de-enumerator-02", "class": "ENUMERATOR", "input": "1. Kapitel", "expected": "Erste Kapitel"}
+{"id": "de-enumerator-03", "class": "ENUMERATOR", "input": "1. Milch\n2. Eier\n3. Brot", "expected": "Eins. Milch zwei. Eier drei. Brot"}
+{"id": "de-enumerator-04", "class": "ENUMERATOR", "input": "Einkauf:\n1. Milch\n2. Eier", "expected": "Einkauf: eins. Milch zwei. Eier"}
+{"id": "de-abbrev-01", "class": "ABBREV", "input": "Dr. Müller hat 2 Termine.", "expected": "Dr. Müller hat zwei Termine."}
+{"id": "de-abbrev-02", "class": "ABBREV", "input": "Nimm z. B. 5 Stück.", "expected": "Nimm z. B. fünf Stück."}
+{"id": "de-abbrev-03", "class": "ABBREV", "input": "Es kamen ca. 50 Personen.", "expected": "Es kamen ca. fünfzig Personen."}
+{"id": "de-abbrev-04", "class": "ABBREV", "input": "Siehe Art. 3 Abs. 2.", "expected": "Siehe Art. drei Abs. zwei."}
+{"id": "de-abbrev-05", "class": "ABBREV", "input": "Prof. Dr. Schmidt, Str. 5.", "expected": "Prof. Dr. Schmidt, Str. fünf."}
+{"id": "de-abbrev-06", "class": "ABBREV", "input": "Äpfel, Birnen usw. Dann Brot.", "expected": "Äpfel, Birnen usw. Dann Brot."}
+{"id": "de-abbrev-07", "class": "ABBREV", "input": "Die Summe in Mio. steht unten.", "expected": "Die Summe in Mio. steht unten."}
+{"id": "de-abbrev-08", "class": "ABBREV", "input": "Bis So. geöffnet.", "expected": "Bis So. geöffnet."}
+{"id": "de-idempotence-01", "class": "IDEMPOTENCE", "input": "Die Besprechung ist am dritten März um sechzehn Uhr dreißig; die Rechnung belief sich auf eintausendzweihundertfünfundvierzig Euro fünfzig, das sind etwa zwölf Prozent mehr als zweitausendneunzehn.", "expected": "Die Besprechung ist am dritten März um sechzehn Uhr dreißig; die Rechnung belief sich auf eintausendzweihundertfünfundvierzig Euro fünfzig, das sind etwa zwölf Prozent mehr als zweitausendneunzehn."}
+{"id": "de-idempotence-02", "class": "IDEMPOTENCE", "input": "Rufen Sie uns unter fünf fünf fünf, null eins vier zwei zwischen neun und siebzehn Uhr an.", "expected": "Rufen Sie uns unter fünf fünf fünf, null eins vier zwei zwischen neun und siebzehn Uhr an."}
+{"id": "de-idempotence-03", "class": "IDEMPOTENCE", "input": "Bitte vor Freitag auf Version acht Punkt vier Punkt neun aktualisieren.", "expected": "Bitte vor Freitag auf Version acht Punkt vier Punkt neun aktualisieren."}
+{"id": "de-idempotence-04", "class": "IDEMPOTENCE", "input": "Heute sind es minus fünf Grad Celsius.", "expected": "Heute sind es minus fünf Grad Celsius."}
+{"id": "de-idempotence-05", "class": "IDEMPOTENCE", "input": "Die neunzehnhundertneunziger Jahre waren laut.", "expected": "Die neunzehnhundertneunziger Jahre waren laut."}
+{"id": "de-idempotence-06", "class": "IDEMPOTENCE", "input": "Ein Fünf-Kilogramm-Sack Mehl.", "expected": "Ein Fünf-Kilogramm-Sack Mehl."}
+{"id": "de-idempotence-07", "class": "IDEMPOTENCE", "input": "Die RTX viertausendneunzig ist schnell.", "expected": "Die RTX viertausendneunzig ist schnell."}
+{"id": "de-idempotence-08", "class": "IDEMPOTENCE", "input": "Die Datei ist UTF acht kodiert.", "expected": "Die Datei ist UTF acht kodiert."}
+{"id": "de-idempotence-09", "class": "IDEMPOTENCE", "input": "Er kam zweitausend. Danach blieb er.", "expected": "Er kam zweitausend. Danach blieb er."}
+{"id": "de-idempotence-10", "class": "IDEMPOTENCE", "input": "Siehe Paragraph fünf Absatz zwei.", "expected": "Siehe Paragraph fünf Absatz zwei."}
+{"id": "de-idempotence-11", "class": "IDEMPOTENCE", "input": "Wir sehen uns am fünfzehnten Dezember.", "expected": "Wir sehen uns am fünfzehnten Dezember."}
+{"id": "de-idempotence-12", "class": "IDEMPOTENCE", "input": "Erstens kommt das Brot, zweitens die Milch.", "expected": "Erstens kommt das Brot, zweitens die Milch."}
+{"id": "de-idempotence-13", "class": "IDEMPOTENCE", "input": "Der Wert liegt bei eins Komma fünf.", "expected": "Der Wert liegt bei eins Komma fünf."}
+{"id": "de-idempotence-14", "class": "IDEMPOTENCE", "input": "Treffen um ein Uhr dreißig.", "expected": "Treffen um ein Uhr dreißig."}
+{"id": "de-idempotence-15", "class": "IDEMPOTENCE", "input": "Das ist hundertprozentig sicher.", "expected": "Das ist hundertprozentig sicher."}
+{"id": "de-idempotence-16", "class": "IDEMPOTENCE", "input": "Größe: XL", "expected": "Größe: XL"}
+{"id": "de-idempotence-17", "class": "IDEMPOTENCE", "input": "Die NATO und die UNO tagten.", "expected": "Die NATO und die UNO tagten."}
+{"id": "de-idempotence-18", "class": "IDEMPOTENCE", "input": "Plan B ist Vitamin C.", "expected": "Plan B ist Vitamin C."}
+{"id": "de-idempotence-19", "class": "IDEMPOTENCE", "input": "Ein Tag ohne Zahlen, nur Wörter.", "expected": "Ein Tag ohne Zahlen, nur Wörter."}
+{"id": "de-idempotence-20", "class": "IDEMPOTENCE", "input": "Dritter März zweitausendsechsundzwanzig war ein Dienstag.", "expected": "Dritter März zweitausendsechsundzwanzig war ein Dienstag."}
+{"id": "de-idempotence-21", "class": "IDEMPOTENCE", "input": "Eins. Milch zwei. Eier", "expected": "Eins. Milch zwei. Eier"}
+{"id": "de-silent-01", "class": "SILENT", "input": "Die Straße heißt Müllerstraße.", "expected": "Die Straße heißt Müllerstraße."}
+{"id": "de-silent-02", "class": "SILENT", "input": "Ärger, Öl und Übung.", "expected": "Ärger, Öl und Übung."}
+{"id": "de-silent-03", "class": "SILENT", "input": "Hallo 👋", "expected": "Hallo"}
+{"id": "de-silent-04", "class": "SILENT", "input": "**fett** und _kursiv_", "expected": "fett und kursiv"}
+{"id": "de-silent-05", "class": "SILENT", "input": "# Überschrift", "expected": "Überschrift"}
+{"id": "de-silent-06", "class": "SILENT", "input": "<b>Hallo</b> Welt", "expected": "Hallo Welt"}
+{"id": "de-silent-07", "class": "SILENT", "input": "Müller &amp; Söhne", "expected": "Müller und Söhne"}
+{"id": "de-silent-08", "class": "SILENT", "input": "Ein [Link](https://beispiel.de) hier.", "expected": "Ein Link hier."}
+{"id": "de-silent-09", "class": "SILENT", "input": "Zeich­nung", "expected": "Zeichnung"}
+{"id": "de-silent-10", "class": "SILENT", "input": "Müller", "expected": "Müller"}
+{"id": "de-silent-11", "class": "SILENT", "input": "Es waren ٣ Äpfel.", "expected": "Es waren drei Äpfel."}
+{"id": "de-silent-12", "class": "SILENT", "input": "Das sind 1 000 €.", "expected": "Das sind eintausend Euro."}
+{"id": "de-silent-13", "class": "SILENT", "input": "Zeile 1\nZeile 2", "expected": "Zeile eins Zeile zwei"}
+{"id": "de-silent-14", "class": "SILENT", "input": "Hallo мир, 5 Äpfel", "expected": "Hallo, fünf Äpfel"}
+{"id": "de-silent-15", "class": "SILENT", "input": "**", "expected": "**"}
+{"id": "de-silent-16", "class": "SILENT", "input": "😀", "expected": "😀"}
+{"id": "de-silent-17", "class": "SILENT", "input": "- 5 Eier\n- 2 Tassen", "expected": "Fünf Eier zwei Tassen"}
+{"id": "de-silent-18", "class": "SILENT", "input": "Warte… 5 Minuten", "expected": "Warte... fünf Minuten"}
+{"id": "de-silent-19", "class": "SILENT", "input": "`5` im Code", "expected": "Fünf im Code"}
+{"id": "de-punctuation-01", "class": "PUNCTUATION", "input": "Baden-Württemberg liegt im Süden.", "expected": "Baden-Württemberg liegt im Süden."}
+{"id": "de-punctuation-02", "class": "PUNCTUATION", "input": "„Guten Morgen“, sagte er.", "expected": "„Guten Morgen“, sagte er."}
+{"id": "de-punctuation-03", "class": "PUNCTUATION", "input": "Was kostet das? Nichts!", "expected": "Was kostet das? Nichts!"}
+{"id": "de-punctuation-04", "class": "PUNCTUATION", "input": "Er sagte: „5 Stück“.", "expected": "Er sagte: „fünf Stück“."}
+{"id": "de-punctuation-05", "class": "PUNCTUATION", "input": "Punkt 3: fertig.", "expected": "Punkt drei: fertig."}
+{"id": "de-punctuation-06", "class": "PUNCTUATION", "input": "Es kamen (5 Stück) an.", "expected": "Es kamen (fünf Stück) an."}
+{"id": "de-punctuation-07", "class": "PUNCTUATION", "input": "Kommst du um 5?", "expected": "Kommst du um fünf?"}
+{"id": "de-punctuation-08", "class": "PUNCTUATION", "input": "Es ist 5; mehr nicht.", "expected": "Es ist fünf; mehr nicht."}
+{"id": "de-punctuation-09", "class": "PUNCTUATION", "input": "„5 Euro“, sagte er.", "expected": "„Fünf Euro“, sagte er."}

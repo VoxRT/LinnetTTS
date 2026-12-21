@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "number": {
+    "decimal_sep": ".",
+    "group_seps": [
+      ",",
+      " "
+    ],
+    "allow_leading_decimal_sep": true,
+    "max_bare_cardinal_digits": 6,
+    "max_grouped_cardinal_digits": 15,
+    "dotted_min_components": 3,
+    "allow_space_group_sep": false
+  },
+  "year": {
+    "bare_window": [
+      1500,
+      2099
+    ],
+    "context_window": [
+      1000,
+      2999
+    ],
+    "two_digit_year": "expand",
+    "two_digit_pivot": 49,
+    "non_year_operators": [
+      "×",
+      "x",
+      "+",
+      "=",
+      ":"
+    ]
+  },
+  "date": {
+    "order": "MDY",
+    "auto_swap": true,
+    "numeric_separators": [
+      "/",
+      "-",
+      "."
+    ],
+    "iso": true,
+    "day_month_trailing_dot": false,
+    "text_forms": [
+      "month_day",
+      "day_month",
+      "day_of_month"
+    ],
+    "day_marker": "ordinal_suffix",
+    "day_marker_required": false,
+    "of_words": [
+      "of"
+    ]
+  },
+  "time": {
+    "separators": [
+      ":"
+    ],
+    "dot_separator_with_suffix": false,
+    "suffix_words": []
+  },
+  "money": {
+    "price_dash": false
+  },
+  "ordinal": {
+    "suffixes": [
+      "st",
+      "nd",
+      "rd",
+      "th"
+    ]
+  },
+  "enumerator_min_lines": 1,
+  "telephone": {
+    "shapes": [
+      "ddd-dddd",
+      "ddd-ddd-dddd",
+      "(ddd) ddd-dddd",
+      "ddd.ddd.dddd",
+      "ddd ddd dddd",
+      "1-ddd-ddd-dddd"
+    ],
+    "trigger_min_digits": 3,
+    "min_digits": 7
+  },
+  "identifier": {
+    "allcaps_space_glue": true
+  },
+  "version": {
+    "prefixes": [
+      "v",
+      "V"
+    ]
+  },
+  "range": {
+    "joiner_words": [
+      "to"
+    ],
+    "pair_words": [
+      [
+        "between",
+        "and"
+      ]
+    ]
+  },
+  "electronic": {
+    "schemes_dropped": [
+      "https://",
+      "http://",
+      "mailto:"
+    ]
+  }
+}

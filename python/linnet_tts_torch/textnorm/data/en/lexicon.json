@@ -1,0 +1,876 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "month_abbr": {
+    "Jan": 1,
+    "Feb": 2,
+    "Mar": 3,
+    "Apr": 4,
+    "Jun": 6,
+    "Jul": 7,
+    "Aug": 8,
+    "Sep": 9,
+    "Sept": 9,
+    "Oct": 10,
+    "Nov": 11,
+    "Dec": 12
+  },
+  "weekdays": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+  ],
+  "ampm": {
+    "am": "A M",
+    "a.m.": "A M",
+    "AM": "A M",
+    "A.M.": "A M",
+    "pm": "P M",
+    "p.m.": "P M",
+    "PM": "P M",
+    "P.M.": "P M"
+  },
+  "currencies": {
+    "USD": {
+      "symbols": [
+        "$",
+        "US$",
+        "USD"
+      ],
+      "words": [
+        "dollar",
+        "dollars"
+      ],
+      "minor_words": [
+        "cent",
+        "cents"
+      ],
+      "decimal_words": [
+        "dollar",
+        "dollars",
+        "cent",
+        "cents"
+      ],
+      "forms": {
+        "sg": "dollar",
+        "pl": "dollars",
+        "minor_sg": "cent",
+        "minor_pl": "cents"
+      }
+    },
+    "GBP": {
+      "symbols": [
+        "£",
+        "GBP"
+      ],
+      "words": [
+        "pound",
+        "pounds"
+      ],
+      "minor_words": [
+        "penny",
+        "pence"
+      ],
+      "decimal_words": [],
+      "forms": {
+        "sg": "pound",
+        "pl": "pounds",
+        "minor_sg": "penny",
+        "minor_pl": "pence"
+      }
+    },
+    "EUR": {
+      "symbols": [
+        "€",
+        "EUR"
+      ],
+      "words": [
+        "euro",
+        "euros"
+      ],
+      "minor_words": [],
+      "decimal_words": [
+        "euro",
+        "euros"
+      ],
+      "forms": {
+        "sg": "euro",
+        "pl": "euros",
+        "minor_sg": "cent",
+        "minor_pl": "cents"
+      }
+    },
+    "JPY": {
+      "symbols": [
+        "¥",
+        "JPY"
+      ],
+      "words": [
+        "yen"
+      ],
+      "minor_words": [],
+      "decimal_words": [],
+      "forms": {
+        "sg": "yen",
+        "pl": "yen",
+        "minor_sg": null,
+        "minor_pl": null
+      }
+    }
+  },
+  "scales": {
+    "k": {
+      "exp": 3,
+      "standalone": false
+    },
+    "K": {
+      "exp": 3,
+      "standalone": false
+    },
+    "m": {
+      "exp": 6,
+      "standalone": false
+    },
+    "M": {
+      "exp": 6,
+      "standalone": false
+    },
+    "bn": {
+      "exp": 9,
+      "standalone": false
+    },
+    "B": {
+      "exp": 9,
+      "standalone": false
+    },
+    "thousand": {
+      "exp": 3,
+      "standalone": false
+    },
+    "million": {
+      "exp": 6,
+      "standalone": false
+    },
+    "billion": {
+      "exp": 9,
+      "standalone": false
+    },
+    "trillion": {
+      "exp": 12,
+      "standalone": false
+    }
+  },
+  "units": {
+    "mm": [
+      "millimeter",
+      "millimeters"
+    ],
+    "cm": [
+      "centimeter",
+      "centimeters"
+    ],
+    "m": [
+      "meter",
+      "meters"
+    ],
+    "km": [
+      "kilometer",
+      "kilometers"
+    ],
+    "ft": [
+      "foot",
+      "feet"
+    ],
+    "mi": [
+      "mile",
+      "miles"
+    ],
+    "yd": [
+      "yard",
+      "yards"
+    ],
+    "mg": [
+      "milligram",
+      "milligrams"
+    ],
+    "g": [
+      "gram",
+      "grams"
+    ],
+    "kg": [
+      "kilogram",
+      "kilograms"
+    ],
+    "lb": [
+      "pound",
+      "pounds"
+    ],
+    "lbs": [
+      "pounds",
+      "pounds"
+    ],
+    "oz": [
+      "ounce",
+      "ounces"
+    ],
+    "ml": [
+      "milliliter",
+      "milliliters"
+    ],
+    "mL": [
+      "milliliter",
+      "milliliters"
+    ],
+    "l": [
+      "liter",
+      "liters"
+    ],
+    "L": [
+      "liter",
+      "liters"
+    ],
+    "gal": [
+      "gallon",
+      "gallons"
+    ],
+    "ms": [
+      "millisecond",
+      "milliseconds"
+    ],
+    "s": [
+      "second",
+      "seconds"
+    ],
+    "sec": [
+      "second",
+      "seconds"
+    ],
+    "min": [
+      "minute",
+      "minutes"
+    ],
+    "h": [
+      "hour",
+      "hours"
+    ],
+    "hr": [
+      "hour",
+      "hours"
+    ],
+    "hrs": [
+      "hours",
+      "hours"
+    ],
+    "km/h": [
+      "kilometer per hour",
+      "kilometers per hour"
+    ],
+    "kph": [
+      "kilometer per hour",
+      "kilometers per hour"
+    ],
+    "mph": [
+      "mile per hour",
+      "miles per hour"
+    ],
+    "m/s": [
+      "meter per second",
+      "meters per second"
+    ],
+    "fps": [
+      "frame per second",
+      "frames per second"
+    ],
+    "rpm": [
+      "revolution per minute",
+      "revolutions per minute"
+    ],
+    "Hz": [
+      "hertz",
+      "hertz"
+    ],
+    "kHz": [
+      "kilohertz",
+      "kilohertz"
+    ],
+    "MHz": [
+      "megahertz",
+      "megahertz"
+    ],
+    "GHz": [
+      "gigahertz",
+      "gigahertz"
+    ],
+    "W": [
+      "watt",
+      "watts"
+    ],
+    "kW": [
+      "kilowatt",
+      "kilowatts"
+    ],
+    "MW": [
+      "megawatt",
+      "megawatts"
+    ],
+    "Wh": [
+      "watt hour",
+      "watt hours"
+    ],
+    "kWh": [
+      "kilowatt hour",
+      "kilowatt hours"
+    ],
+    "mAh": [
+      "milliamp hour",
+      "milliamp hours"
+    ],
+    "Ah": [
+      "amp hour",
+      "amp hours"
+    ],
+    "V": [
+      "volt",
+      "volts"
+    ],
+    "mV": [
+      "millivolt",
+      "millivolts"
+    ],
+    "mA": [
+      "milliamp",
+      "milliamps"
+    ],
+    "KB": [
+      "kilobyte",
+      "kilobytes"
+    ],
+    "kB": [
+      "kilobyte",
+      "kilobytes"
+    ],
+    "MB": [
+      "megabyte",
+      "megabytes"
+    ],
+    "GB": [
+      "gigabyte",
+      "gigabytes"
+    ],
+    "TB": [
+      "terabyte",
+      "terabytes"
+    ],
+    "Kbps": [
+      "kilobit per second",
+      "kilobits per second"
+    ],
+    "Mbps": [
+      "megabit per second",
+      "megabits per second"
+    ],
+    "Gbps": [
+      "gigabit per second",
+      "gigabits per second"
+    ],
+    "px": [
+      "pixel",
+      "pixels"
+    ],
+    "dpi": [
+      "dot per inch",
+      "dots per inch"
+    ],
+    "cal": [
+      "calorie",
+      "calories"
+    ],
+    "kcal": [
+      "kilocalorie",
+      "kilocalories"
+    ],
+    "ha": [
+      "hectare",
+      "hectares"
+    ],
+    "°": [
+      "degree",
+      "degrees"
+    ],
+    "°C": [
+      "degree Celsius",
+      "degrees Celsius"
+    ],
+    "°F": [
+      "degree Fahrenheit",
+      "degrees Fahrenheit"
+    ],
+    "m²": [
+      "square meter",
+      "square meters"
+    ],
+    "km²": [
+      "square kilometer",
+      "square kilometers"
+    ],
+    "ft²": [
+      "square foot",
+      "square feet"
+    ],
+    "m³": [
+      "cubic meter",
+      "cubic meters"
+    ],
+    "sq ft": [
+      "square foot",
+      "square feet"
+    ],
+    "sq m": [
+      "square meter",
+      "square meters"
+    ],
+    "sq mi": [
+      "square mile",
+      "square miles"
+    ],
+    "sq km": [
+      "square kilometer",
+      "square kilometers"
+    ]
+  },
+  "units_attached_only": [
+    "h"
+  ],
+  "units_spaced_only": [
+    "s",
+    "l",
+    "g",
+    "m/s",
+    "sq ft",
+    "sq m",
+    "sq mi",
+    "sq km",
+    "gal",
+    "min",
+    "sec",
+    "hr",
+    "hrs",
+    "cal",
+    "kcal",
+    "ha",
+    "W",
+    "V",
+    "mA",
+    "mV",
+    "Ah",
+    "Wh"
+  ],
+  "symbols": {
+    "&": "and",
+    "+": "plus",
+    "=": "equals",
+    "<": "less than",
+    ">": "greater than",
+    "≤": "less than or equal to",
+    "≥": "greater than or equal to",
+    "§": "section",
+    "§§": "sections",
+    "°": "degrees",
+    "@": "at",
+    "/_between_numbers": "slash",
+    "×": "times",
+    "×_between_numbers": "by",
+    "x_between_numbers": "by",
+    "x_after_number": "times",
+    "−": "minus",
+    "→": "to",
+    "%": "percent",
+    "‰": "per mille",
+    "±": "plus or minus",
+    "#_before_number": "number",
+    "½": "one half",
+    "¼": "one quarter",
+    "¾": "three quarters",
+    "⅓": "one third",
+    "⅔": "two thirds",
+    "⅛": "one eighth",
+    "²_after_letter": "squared",
+    "²_after_number": "squared",
+    "³_after_letter": "cubed",
+    "³_after_number": "cubed"
+  },
+  "fraction_glyph_with_whole": {
+    "½": "a half",
+    "¼": "a quarter",
+    "¾": "three quarters",
+    "⅓": "a third",
+    "⅔": "two thirds"
+  },
+  "connectives": {
+    "and": "and",
+    "point": "point",
+    "minus": "minus",
+    "plus": "plus",
+    "to": "to",
+    "by": "by",
+    "per": "per",
+    "slash": "slash",
+    "dot": "dot",
+    "at": "at",
+    "of": "of",
+    "the": "the",
+    "hundred": "hundred",
+    "oh": "oh",
+    "score": "to",
+    "range": "to",
+    "range_between": "and"
+  },
+  "electronic": {
+    "@": "at",
+    ".": "dot",
+    "/": "slash",
+    "-": "dash",
+    "_": "underscore",
+    "?": "question mark",
+    "=": "equals",
+    "&": "and",
+    ":": "colon",
+    "#": "hash",
+    "~": "tilde"
+  },
+  "year_left": [
+    "in",
+    "since",
+    "from",
+    "until",
+    "till",
+    "by",
+    "before",
+    "after",
+    "around",
+    "circa",
+    "c.",
+    "ca.",
+    "year",
+    "during",
+    "early",
+    "late",
+    "mid",
+    "mid-",
+    "founded",
+    "born",
+    "died",
+    "est.",
+    "©",
+    "between",
+    "through"
+  ],
+  "year_right": [
+    "AD",
+    "BC",
+    "CE",
+    "BCE",
+    "A.D.",
+    "B.C."
+  ],
+  "non_year_left": [
+    "#",
+    "No.",
+    "no.",
+    "number",
+    "room",
+    "suite",
+    "apt",
+    "apt.",
+    "unit",
+    "page",
+    "p.",
+    "pp.",
+    "pages",
+    "section",
+    "§",
+    "box",
+    "zip",
+    "ZIP",
+    "ext",
+    "ext.",
+    "extension",
+    "model",
+    "part",
+    "item",
+    "order",
+    "invoice",
+    "ticket",
+    "flight",
+    "code",
+    "ID",
+    "PIN",
+    "step",
+    "line",
+    "version",
+    "v",
+    "v.",
+    "chapter",
+    "verse",
+    "psalm",
+    "route",
+    "highway",
+    "exit",
+    "gate",
+    "seat",
+    "table",
+    "level",
+    "floor",
+    "building",
+    "lot"
+  ],
+  "non_year_right": [
+    "items",
+    "people",
+    "units",
+    "pieces",
+    "times",
+    "points",
+    "votes",
+    "copies"
+  ],
+  "digits_triggers_left": [
+    "PIN",
+    "ZIP",
+    "zip",
+    "postcode",
+    "SSN",
+    "IBAN",
+    "passcode",
+    "OTP",
+    "account",
+    "acct."
+  ],
+  "telephone_triggers": [
+    "Tel",
+    "phone",
+    "Phone",
+    "fax",
+    "Fax",
+    "call",
+    "Call",
+    "dial",
+    "Dial",
+    "mobile",
+    "cell",
+    "WhatsApp"
+  ],
+  "identifier_stoplist": [
+    "A",
+    "I",
+    "AN",
+    "IN",
+    "ON",
+    "AT",
+    "TO",
+    "OF",
+    "BY",
+    "IS",
+    "IT",
+    "AS",
+    "OR",
+    "SO",
+    "NO",
+    "UP",
+    "US",
+    "WE",
+    "HE",
+    "ME",
+    "MY",
+    "BE",
+    "DO",
+    "GO",
+    "IF",
+    "AM",
+    "ALL",
+    "AND",
+    "THE",
+    "FOR",
+    "ARE",
+    "BUT",
+    "NOT",
+    "YOU",
+    "HAD",
+    "HAS",
+    "HER",
+    "HIS",
+    "HIM",
+    "ONE",
+    "TWO",
+    "OUT",
+    "WAS",
+    "GET",
+    "GOT",
+    "NEW",
+    "NOW",
+    "OLD",
+    "SEE",
+    "WAY",
+    "WHO",
+    "HOW",
+    "MAY",
+    "SAY",
+    "SHE",
+    "TOO",
+    "USE",
+    "OUR",
+    "ADD",
+    "PAY",
+    "BUY",
+    "WIN",
+    "TOP",
+    "BIG",
+    "OFF",
+    "OK"
+  ],
+  "abbrev_guard": [
+    "Mr.",
+    "Mrs.",
+    "Ms.",
+    "Dr.",
+    "Prof.",
+    "Sr.",
+    "Jr.",
+    "St.",
+    "Mt.",
+    "Ft.",
+    "Nos.",
+    "vs.",
+    "etc.",
+    "e.g.",
+    "i.e.",
+    "cf.",
+    "approx.",
+    "ca.",
+    "dept.",
+    "est.",
+    "ext.",
+    "fig.",
+    "figs.",
+    "Inc.",
+    "Ltd.",
+    "Co.",
+    "Corp.",
+    "Ave.",
+    "Blvd.",
+    "Rd.",
+    "Jan.",
+    "Feb.",
+    "Mar.",
+    "Apr.",
+    "Jun.",
+    "Jul.",
+    "Aug.",
+    "Sep.",
+    "Sept.",
+    "Oct.",
+    "Nov.",
+    "Dec.",
+    "Mon.",
+    "Tue.",
+    "Wed.",
+    "Thu.",
+    "Fri.",
+    "Sat.",
+    "Sun.",
+    "U.S.",
+    "U.K.",
+    "U.N.",
+    "D.C.",
+    "a.m.",
+    "p.m.",
+    "A.M.",
+    "P.M.",
+    "Ph.D.",
+    "B.C.",
+    "A.D.",
+    "pp.",
+    "vol.",
+    "ch.",
+    "ed.",
+    "eds.",
+    "al."
+  ],
+  "abbrev_guard_before_digit": [
+    "No.",
+    "p.",
+    "c.",
+    "sec."
+  ],
+  "sentence_starters": [],
+  "ones": [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen"
+  ],
+  "tens": {
+    "2": "twenty",
+    "3": "thirty",
+    "4": "forty",
+    "5": "fifty",
+    "6": "sixty",
+    "7": "seventy",
+    "8": "eighty",
+    "9": "ninety"
+  },
+  "scale_words": [
+    "",
+    "thousand",
+    "million",
+    "billion",
+    "trillion"
+  ],
+  "hundred": "hundred",
+  "ordinal_irregular": {
+    "one": "first",
+    "two": "second",
+    "three": "third",
+    "five": "fifth",
+    "eight": "eighth",
+    "nine": "ninth",
+    "twelve": "twelfth"
+  },
+  "digit_oh": "oh",
+  "digit_zero": "zero",
+  "oclock": "o'clock"
+}

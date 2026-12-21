@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "language": "de",
+  "number": {
+    "decimal_sep": ",",
+    "group_seps": [
+      ".",
+      " "
+    ],
+    "allow_leading_decimal_sep": false,
+    "max_bare_cardinal_digits": 6,
+    "max_grouped_cardinal_digits": 15,
+    "dotted_min_components": 2,
+    "allow_space_group_sep": true
+  },
+  "year": {
+    "bare_window": [
+      1500,
+      2099
+    ],
+    "context_window": [
+      1000,
+      2999
+    ],
+    "two_digit_year": "cardinal",
+    "two_digit_pivot": 49,
+    "non_year_operators": [
+      "×",
+      "x",
+      "+",
+      "=",
+      ":"
+    ]
+  },
+  "date": {
+    "order": "DMY",
+    "auto_swap": false,
+    "numeric_separators": [
+      "."
+    ],
+    "iso": true,
+    "day_month_trailing_dot": true,
+    "text_forms": [
+      "day_month"
+    ],
+    "day_marker": "dot",
+    "day_marker_required": true,
+    "of_words": []
+  },
+  "time": {
+    "separators": [
+      ":"
+    ],
+    "dot_separator_with_suffix": true,
+    "suffix_words": [
+      "Uhr"
+    ]
+  },
+  "money": {
+    "price_dash": true
+  },
+  "ordinal": {
+    "suffixes": []
+  },
+  "enumerator_min_lines": 2,
+  "telephone": {
+    "shapes": [
+      "ddd-dddd"
+    ],
+    "trigger_min_digits": 3,
+    "min_digits": 7
+  },
+  "identifier": {
+    "allcaps_space_glue": false
+  },
+  "version": {
+    "prefixes": []
+  },
+  "range": {
+    "joiner_words": [
+      "bis"
+    ],
+    "pair_words": [
+      [
+        "zwischen",
+        "und"
+      ]
+    ]
+  },
+  "electronic": {
+    "schemes_dropped": [
+      "https://",
+      "http://",
+      "mailto:"
+    ]
+  }
+}

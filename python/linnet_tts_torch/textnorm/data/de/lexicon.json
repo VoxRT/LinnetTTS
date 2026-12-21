@@ -1,0 +1,1043 @@
+{
+  "schema_version": 1,
+  "language": "de",
+  "months": [
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember"
+  ],
+  "month_abbr": {
+    "Jan.": 1,
+    "Feb.": 2,
+    "Mrz.": 3,
+    "Mär.": 3,
+    "Apr.": 4,
+    "Jun.": 6,
+    "Jul.": 7,
+    "Aug.": 8,
+    "Sep.": 9,
+    "Sept.": 9,
+    "Okt.": 10,
+    "Nov.": 11,
+    "Dez.": 12
+  },
+  "weekdays": [
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "Samstag",
+    "Sonntag"
+  ],
+  "weekday_abbr": [
+    "Mo.",
+    "Di.",
+    "Mi.",
+    "Do.",
+    "Fr.",
+    "Sa.",
+    "So."
+  ],
+  "ampm": {},
+  "currencies": {
+    "EUR": {
+      "symbols": [
+        "€",
+        "EUR"
+      ],
+      "words": [
+        "Euro"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Euro",
+        "many": "Euro",
+        "minor_one": "ein Cent",
+        "minor_many": "Cent"
+      }
+    },
+    "USD": {
+      "symbols": [
+        "$",
+        "USD",
+        "US-Dollar"
+      ],
+      "words": [
+        "Dollar"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Dollar",
+        "many": "Dollar",
+        "minor_one": "ein Cent",
+        "minor_many": "Cent"
+      }
+    },
+    "GBP": {
+      "symbols": [
+        "£",
+        "GBP"
+      ],
+      "words": [
+        "Pfund"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Pfund",
+        "many": "Pfund",
+        "minor_one": "ein Penny",
+        "minor_many": "Pence"
+      }
+    },
+    "CHF": {
+      "symbols": [
+        "CHF"
+      ],
+      "words": [
+        "Franken"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Franken",
+        "many": "Franken",
+        "minor_one": "ein Rappen",
+        "minor_many": "Rappen"
+      }
+    },
+    "JPY": {
+      "symbols": [
+        "¥",
+        "JPY"
+      ],
+      "words": [
+        "Yen"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Yen",
+        "many": "Yen",
+        "minor_one": null,
+        "minor_many": null
+      }
+    },
+    "CT": {
+      "symbols": [
+        "ct",
+        "Ct."
+      ],
+      "words": [
+        "Cent"
+      ],
+      "minor_words": [],
+      "forms": {
+        "one": "ein Cent",
+        "many": "Cent",
+        "minor_one": null,
+        "minor_many": null
+      }
+    }
+  },
+  "scales": {
+    "Mio.": {
+      "exp": 6,
+      "standalone": true
+    },
+    "Mio": {
+      "exp": 6,
+      "standalone": true
+    },
+    "Mrd.": {
+      "exp": 9,
+      "standalone": true
+    },
+    "Mrd": {
+      "exp": 9,
+      "standalone": true
+    }
+  },
+  "units": {
+    "%": [
+      "ein Prozent",
+      "Prozent"
+    ],
+    "Prozent": [
+      "ein Prozent",
+      "Prozent"
+    ],
+    "‰": [
+      "ein Promille",
+      "Promille"
+    ],
+    "°": [
+      "ein Grad",
+      "Grad"
+    ],
+    "°C": [
+      "ein Grad Celsius",
+      "Grad Celsius"
+    ],
+    "Grad": [
+      "ein Grad",
+      "Grad"
+    ],
+    "m": [
+      "ein Meter",
+      "Meter"
+    ],
+    "km": [
+      "ein Kilometer",
+      "Kilometer"
+    ],
+    "cm": [
+      "ein Zentimeter",
+      "Zentimeter"
+    ],
+    "mm": [
+      "ein Millimeter",
+      "Millimeter"
+    ],
+    "m²": [
+      "ein Quadratmeter",
+      "Quadratmeter"
+    ],
+    "km²": [
+      "ein Quadratkilometer",
+      "Quadratkilometer"
+    ],
+    "m³": [
+      "ein Kubikmeter",
+      "Kubikmeter"
+    ],
+    "ha": [
+      "ein Hektar",
+      "Hektar"
+    ],
+    "kg": [
+      "ein Kilogramm",
+      "Kilogramm"
+    ],
+    "g": [
+      "ein Gramm",
+      "Gramm"
+    ],
+    "mg": [
+      "ein Milligramm",
+      "Milligramm"
+    ],
+    "t": [
+      "eine Tonne",
+      "Tonnen"
+    ],
+    "l": [
+      "ein Liter",
+      "Liter"
+    ],
+    "ml": [
+      "ein Milliliter",
+      "Milliliter"
+    ],
+    "km/h": [
+      "ein Kilometer pro Stunde",
+      "Kilometer pro Stunde"
+    ],
+    "m/s": [
+      "ein Meter pro Sekunde",
+      "Meter pro Sekunde"
+    ],
+    "h": [
+      "eine Stunde",
+      "Stunden"
+    ],
+    "Std.": [
+      "eine Stunde",
+      "Stunden"
+    ],
+    "Stunde": [
+      "eine Stunde",
+      "Stunden"
+    ],
+    "Stunden": [
+      "eine Stunde",
+      "Stunden"
+    ],
+    "min": [
+      "eine Minute",
+      "Minuten"
+    ],
+    "Min.": [
+      "eine Minute",
+      "Minuten"
+    ],
+    "Minute": [
+      "eine Minute",
+      "Minuten"
+    ],
+    "Minuten": [
+      "eine Minute",
+      "Minuten"
+    ],
+    "s": [
+      "eine Sekunde",
+      "Sekunden"
+    ],
+    "sek": [
+      "eine Sekunde",
+      "Sekunden"
+    ],
+    "Sek.": [
+      "eine Sekunde",
+      "Sekunden"
+    ],
+    "Sekunde": [
+      "eine Sekunde",
+      "Sekunden"
+    ],
+    "Sekunden": [
+      "eine Sekunde",
+      "Sekunden"
+    ],
+    "ms": [
+      "eine Millisekunde",
+      "Millisekunden"
+    ],
+    "Tag": [
+      "ein Tag",
+      "Tage"
+    ],
+    "Tage": [
+      "ein Tag",
+      "Tage"
+    ],
+    "Tagen": [
+      "einem Tag",
+      "Tagen"
+    ],
+    "Woche": [
+      "eine Woche",
+      "Wochen"
+    ],
+    "Wochen": [
+      "eine Woche",
+      "Wochen"
+    ],
+    "Monat": [
+      "ein Monat",
+      "Monate"
+    ],
+    "Monate": [
+      "ein Monat",
+      "Monate"
+    ],
+    "Jahr": [
+      "ein Jahr",
+      "Jahre"
+    ],
+    "Jahre": [
+      "ein Jahr",
+      "Jahre"
+    ],
+    "Jahren": [
+      "einem Jahr",
+      "Jahren"
+    ],
+    "Stück": [
+      "ein Stück",
+      "Stück"
+    ],
+    "GB": [
+      "ein Gigabyte",
+      "Gigabyte"
+    ],
+    "MB": [
+      "ein Megabyte",
+      "Megabyte"
+    ],
+    "KB": [
+      "ein Kilobyte",
+      "Kilobyte"
+    ],
+    "kB": [
+      "ein Kilobyte",
+      "Kilobyte"
+    ],
+    "TB": [
+      "ein Terabyte",
+      "Terabyte"
+    ],
+    "Mbit/s": [
+      "ein Megabit pro Sekunde",
+      "Megabit pro Sekunde"
+    ],
+    "kWh": [
+      "eine Kilowattstunde",
+      "Kilowattstunden"
+    ],
+    "kW": [
+      "ein Kilowatt",
+      "Kilowatt"
+    ],
+    "MW": [
+      "ein Megawatt",
+      "Megawatt"
+    ],
+    "W": [
+      "ein Watt",
+      "Watt"
+    ],
+    "V": [
+      "ein Volt",
+      "Volt"
+    ],
+    "mAh": [
+      "eine Milliamperestunde",
+      "Milliamperestunden"
+    ],
+    "Hz": [
+      "ein Hertz",
+      "Hertz"
+    ],
+    "kHz": [
+      "ein Kilohertz",
+      "Kilohertz"
+    ],
+    "MHz": [
+      "ein Megahertz",
+      "Megahertz"
+    ],
+    "GHz": [
+      "ein Gigahertz",
+      "Gigahertz"
+    ],
+    "dB": [
+      "ein Dezibel",
+      "Dezibel"
+    ],
+    "PS": [
+      "ein PS",
+      "PS"
+    ],
+    "fps": [
+      "ein Bild pro Sekunde",
+      "Bilder pro Sekunde"
+    ]
+  },
+  "units_attached_only": [],
+  "units_spaced_only": [],
+  "one_dat": {
+    "Jahr": "einem Jahr",
+    "Jahren": "einem Jahr",
+    "Tag": "einem Tag",
+    "Tagen": "einem Tag",
+    "Monat": "einem Monat",
+    "Woche": "einer Woche",
+    "Wochen": "einer Woche",
+    "Stunde": "einer Stunde",
+    "Stunden": "einer Stunde",
+    "Std.": "einer Stunde",
+    "Minute": "einer Minute",
+    "Minuten": "einer Minute",
+    "Min.": "einer Minute",
+    "Sekunde": "einer Sekunde",
+    "Sekunden": "einer Sekunde"
+  },
+  "unit_dat_left": [
+    "vor",
+    "seit",
+    "nach",
+    "in",
+    "mit",
+    "bei",
+    "von",
+    "aus",
+    "zu",
+    "ab",
+    "innerhalb",
+    "Vor",
+    "Seit",
+    "Nach",
+    "In",
+    "Mit",
+    "Bei",
+    "Von",
+    "Aus",
+    "Zu",
+    "Ab",
+    "Innerhalb"
+  ],
+  "symbols": {
+    "&": "und",
+    "+": "plus",
+    "=": "gleich",
+    "<": "kleiner als",
+    ">": "größer als",
+    "§": "Paragraph",
+    "§§": "Paragraphen",
+    "°": "Grad",
+    "@": "at",
+    "×": "mal",
+    "x_between_numbers": "mal",
+    "−": "minus",
+    "±": "plus minus",
+    "→": "nach",
+    "%": "Prozent",
+    "‰": "Promille",
+    "©": "Copyright",
+    "#_before_number": "Nummer",
+    "/_between_numbers": "Schrägstrich",
+    "½": "einhalb",
+    "¼": "ein Viertel",
+    "¾": "drei Viertel",
+    "²_after_letter": "Quadrat",
+    "³_after_letter": "hoch drei"
+  },
+  "connectives": {
+    "and": "und",
+    "decimal": "Komma",
+    "dotted": "Punkt",
+    "range": "bis",
+    "range_between": "und",
+    "minus": "minus",
+    "plus": "plus",
+    "times": "mal",
+    "per": "pro",
+    "score": "zu",
+    "time": "Uhr",
+    "hyphen_chain": " "
+  },
+  "electronic": {
+    ".": "Punkt",
+    "/": "Schrägstrich",
+    "-": "Bindestrich",
+    "_": "Unterstrich",
+    "@": "at",
+    ":": "Doppelpunkt",
+    "?": "Fragezeichen",
+    "=": "gleich",
+    "&": "und",
+    "#": "Raute",
+    "+": "plus",
+    "~": "Tilde"
+  },
+  "year_left": [
+    "Jahr",
+    "Jahre",
+    "Jahren",
+    "Jahres",
+    "im Jahr",
+    "anno",
+    "Anno",
+    "seit",
+    "ab",
+    "um",
+    "n. Chr.",
+    "v. Chr."
+  ],
+  "year_right": [
+    "n. Chr.",
+    "v. Chr."
+  ],
+  "non_year_left": [
+    "Nr.",
+    "Nummer",
+    "Bestellnummer",
+    "Zimmer",
+    "Raum",
+    "Seite",
+    "S.",
+    "Artikel",
+    "Art.",
+    "Modell",
+    "Typ",
+    "Version",
+    "Kapitel",
+    "Vers",
+    "Linie",
+    "Bus",
+    "Gleis",
+    "Postfach",
+    "#",
+    "etwa",
+    "rund",
+    "über",
+    "fast",
+    "knapp",
+    "mehr als",
+    "weniger als",
+    "ca.",
+    "circa",
+    "insgesamt",
+    "nur"
+  ],
+  "non_year_right": [
+    "Personen",
+    "Menschen",
+    "Leute",
+    "Einwohner",
+    "Mitarbeiter",
+    "Teilnehmer",
+    "Besucher",
+    "Punkte",
+    "Mal",
+    "Exemplare",
+    "Seiten",
+    "Zeichen",
+    "Wörter",
+    "Schritte",
+    "Plätze",
+    "Sitze",
+    "Fälle"
+  ],
+  "digits_triggers_left": [
+    "PLZ",
+    "Postleitzahl",
+    "PIN",
+    "IBAN",
+    "Konto",
+    "Kontonummer",
+    "BIC",
+    "Kennzeichen",
+    "Seriennummer"
+  ],
+  "telephone_triggers": [
+    "Tel",
+    "Telefon",
+    "Handy",
+    "Fax",
+    "Rufnummer",
+    "Hotline",
+    "Durchwahl",
+    "Mobil",
+    "Notruf"
+  ],
+  "identifier_stoplist": [],
+  "abbrev_guard": [
+    "Dr.",
+    "Prof.",
+    "Nr.",
+    "Art.",
+    "Abs.",
+    "St.",
+    "z. B.",
+    "z.B.",
+    "bzw.",
+    "usw.",
+    "ca.",
+    "u. a.",
+    "u.a.",
+    "d. h.",
+    "d.h.",
+    "Mio.",
+    "Mrd.",
+    "Str.",
+    "Hr.",
+    "Fr.",
+    "Tel.",
+    "evtl.",
+    "ggf.",
+    "Jh.",
+    "S.",
+    "Bd.",
+    "Hrsg.",
+    "vgl.",
+    "inkl.",
+    "exkl.",
+    "zzgl.",
+    "bzgl.",
+    "sog.",
+    "u. U.",
+    "o. Ä.",
+    "etc.",
+    "Mo.",
+    "Di.",
+    "Mi.",
+    "Do.",
+    "Sa.",
+    "So.",
+    "Jan.",
+    "Feb.",
+    "Mrz.",
+    "Apr.",
+    "Jun.",
+    "Jul.",
+    "Aug.",
+    "Sep.",
+    "Sept.",
+    "Okt.",
+    "Nov.",
+    "Dez.",
+    "Std.",
+    "Min.",
+    "Sek.",
+    "Ct."
+  ],
+  "sentence_starters": [
+    "Der",
+    "Die",
+    "Das",
+    "Ein",
+    "Eine",
+    "Ich",
+    "Du",
+    "Er",
+    "Sie",
+    "Es",
+    "Wir",
+    "Ihr",
+    "Und",
+    "Aber",
+    "Dann",
+    "Danach",
+    "Also",
+    "Doch",
+    "Denn",
+    "Oder",
+    "Nun",
+    "Heute",
+    "Morgen",
+    "Gestern",
+    "Jetzt",
+    "Hier",
+    "Dort",
+    "Wenn",
+    "Als",
+    "Weil",
+    "Dass",
+    "Nach",
+    "Vor",
+    "Bei",
+    "Mit",
+    "Ohne",
+    "Auf",
+    "In",
+    "Im",
+    "Am",
+    "Zum",
+    "Zur",
+    "Dieser",
+    "Diese",
+    "Dieses",
+    "Jeder",
+    "Jede",
+    "Jedes",
+    "Alle",
+    "Man",
+    "Was",
+    "Wer",
+    "Wie",
+    "Wo",
+    "Warum",
+    "Ja",
+    "Nein",
+    "Bitte",
+    "Danke",
+    "Leider",
+    "Natürlich",
+    "Vielleicht",
+    "Trotzdem",
+    "Deshalb",
+    "Daher",
+    "Außerdem",
+    "Zudem",
+    "Allerdings",
+    "Schließlich",
+    "Endlich",
+    "Plötzlich",
+    "Später",
+    "Damals",
+    "Inzwischen",
+    "Seit",
+    "Seitdem",
+    "Sobald",
+    "Obwohl",
+    "Während",
+    "Bis",
+    "Ab",
+    "Von",
+    "Zu",
+    "Für",
+    "Um",
+    "Durch",
+    "Gegen",
+    "Über",
+    "Unter",
+    "Kein",
+    "Keine",
+    "Mein",
+    "Meine",
+    "Dein",
+    "Deine",
+    "Sein",
+    "Seine",
+    "Unser",
+    "Unsere",
+    "Euer",
+    "Eure",
+    "Dies",
+    "Daran",
+    "Darum",
+    "Dafür",
+    "Dabei",
+    "Dazu",
+    "Nur",
+    "Auch",
+    "Noch",
+    "Schon",
+    "So",
+    "Hast",
+    "Habt",
+    "Haben",
+    "Hat",
+    "Ist",
+    "Sind",
+    "War",
+    "Waren",
+    "Wird",
+    "Werden",
+    "Kann",
+    "Könnte",
+    "Will",
+    "Soll",
+    "Muss",
+    "Darf",
+    "Lass",
+    "Lasst",
+    "Komm",
+    "Kommt",
+    "Geh",
+    "Geht",
+    "Mach",
+    "Macht",
+    "Sag",
+    "Sagt",
+    "Schau",
+    "Hör",
+    "Stell"
+  ],
+  "case_en": [
+    "am",
+    "vom",
+    "zum",
+    "im",
+    "seit",
+    "bis",
+    "ab",
+    "des",
+    "dem",
+    "den",
+    "beim",
+    "einem",
+    "einen",
+    "einer",
+    "jedem",
+    "jeden",
+    "diesem",
+    "diesen",
+    "jenem",
+    "jenen",
+    "welchem",
+    "welchen",
+    "seinem",
+    "seinen",
+    "ihrem",
+    "ihren",
+    "meinem",
+    "meinen",
+    "deinem",
+    "deinen",
+    "unserem",
+    "unseren",
+    "eurem",
+    "euren",
+    "keinem",
+    "keinen",
+    "Am",
+    "Vom",
+    "Zum",
+    "Im",
+    "Seit",
+    "Bis",
+    "Ab",
+    "Des",
+    "Dem",
+    "Den",
+    "Beim"
+  ],
+  "case_en_prep_der": [
+    "in",
+    "an",
+    "auf",
+    "bei",
+    "mit",
+    "nach",
+    "seit",
+    "von",
+    "zu",
+    "aus",
+    "vor",
+    "unter",
+    "über",
+    "zwischen",
+    "hinter",
+    "neben",
+    "In",
+    "An",
+    "Auf",
+    "Bei",
+    "Mit",
+    "Nach",
+    "Seit",
+    "Von",
+    "Zu",
+    "Aus",
+    "Vor",
+    "Unter",
+    "Über",
+    "Zwischen"
+  ],
+  "case_e": [
+    "der",
+    "die",
+    "das",
+    "eine",
+    "jede",
+    "diese",
+    "jene",
+    "welche",
+    "seine",
+    "ihre",
+    "meine",
+    "deine",
+    "unsere",
+    "eure",
+    "keine",
+    "Der",
+    "Die",
+    "Das",
+    "Eine",
+    "Jede",
+    "Diese"
+  ],
+  "case_es": [
+    "ein",
+    "kein",
+    "mein",
+    "dein",
+    "sein",
+    "ihr",
+    "unser",
+    "euer",
+    "Ein",
+    "Kein",
+    "Mein",
+    "Dein",
+    "Sein",
+    "Ihr",
+    "Unser",
+    "Euer"
+  ],
+  "ones": [
+    "null",
+    "eins",
+    "zwei",
+    "drei",
+    "vier",
+    "fünf",
+    "sechs",
+    "sieben",
+    "acht",
+    "neun",
+    "zehn",
+    "elf",
+    "zwölf",
+    "dreizehn",
+    "vierzehn",
+    "fünfzehn",
+    "sechzehn",
+    "siebzehn",
+    "achtzehn",
+    "neunzehn"
+  ],
+  "one_bound": "ein",
+  "tens": {
+    "2": "zwanzig",
+    "3": "dreißig",
+    "4": "vierzig",
+    "5": "fünfzig",
+    "6": "sechzig",
+    "7": "siebzig",
+    "8": "achtzig",
+    "9": "neunzig"
+  },
+  "hundred": "hundert",
+  "thousand": "tausend",
+  "and": "und",
+  "scale_words": [
+    {
+      "exp": 6,
+      "one": "eine Million",
+      "many": "Millionen"
+    },
+    {
+      "exp": 9,
+      "one": "eine Milliarde",
+      "many": "Milliarden"
+    },
+    {
+      "exp": 12,
+      "one": "eine Billion",
+      "many": "Billionen"
+    }
+  ],
+  "ordinal_stems": {
+    "1": "erst",
+    "3": "dritt",
+    "7": "siebt",
+    "8": "acht"
+  },
+  "ordinal_suffix_lt20": "t",
+  "ordinal_suffix_ge20": "st",
+  "ordinal_default_ending": "e",
+  "ordinal_date_default_ending": "er",
+  "letters_spoken": {
+    "A": "a",
+    "B": "be",
+    "C": "ce",
+    "D": "de",
+    "E": "e",
+    "F": "ef",
+    "G": "ge",
+    "H": "ha",
+    "I": "i",
+    "J": "jot",
+    "K": "ka",
+    "L": "el",
+    "M": "em",
+    "N": "en",
+    "O": "o",
+    "P": "pe",
+    "Q": "ku",
+    "R": "er",
+    "S": "es",
+    "T": "te",
+    "U": "u",
+    "V": "vau",
+    "W": "we",
+    "X": "ix",
+    "Y": "ypsilon",
+    "Z": "zett",
+    "Ä": "ä",
+    "Ö": "ö",
+    "Ü": "ü",
+    "ß": "eszett"
+  }
+}

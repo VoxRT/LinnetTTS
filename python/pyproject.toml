@@ -22,3 +22,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["linnet_tts_torch*"]
+
+[tool.setuptools.package-data]
+"linnet_tts_torch.textnorm" = ["data/*.md", "data/*/*.json", "README.md"]
