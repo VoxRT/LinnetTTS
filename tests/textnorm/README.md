@@ -39,8 +39,9 @@ python -m pytest tests/textnorm -q
 
 `test_goldens.py` runs every vector (one test per vector); `test_invariants.py` checks the
 normalizer invariants (no digits, non-empty output, idempotence, final punctuation, near-linear
-time) over all golden inputs plus a seeded fuzz set. Both skip a language whose module is not
-implemented yet. The Rust runtime reads the same files in its own test suite.
+time) over all golden inputs plus a seeded fuzz set; `test_regressions.py` pins behaviour fixed
+in code review that the frozen vectors do not cover. Nothing is skipped. The Rust runtime reads
+the same files in its own test suite.
 
 Changing a vector changes the contract: bump `TEXTNORM_VERSION` in the Python package and the
 runtime together.

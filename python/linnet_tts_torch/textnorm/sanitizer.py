@@ -13,8 +13,8 @@ this module so that the runtime port can copy them verbatim. Passes, in order:
    scripts -> ASCII, typographic apostrophes -> ``'``, ellipsis -> ``...``, Unicode hyphens ->
    ``-``, NBSP/NNBSP/thin space -> U+00A0 between digits else space, zero-width characters and
    soft hyphens removed, emoji and non-Latin letters removed together with one adjacent space;
-8. raw fallback: if no Latin letter or ASCII digit survived, the original input is returned
-   unchanged (``sanitized.raw_fallback = True``);
+8. raw fallback: if no Latin letter, ASCII digit or fraction glyph survived, the original input
+   is returned unchanged (``sanitized.raw_fallback = True``);
 9. whitespace collapse: each newline and each run of spaces becomes one space, the ends are
    trimmed, and the offsets at which input lines started are recorded (``line_starts``).
 
@@ -26,7 +26,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .tokens import is_ascii_digit, is_latin_letter
+from .classes import FRACTION_GLYPHS
+from .tokens import fold, is_alnum, is_ascii_digit, is_latin_letter
 
 # ---------------------------------------------------------------- tables
 
@@ -96,6 +97,38 @@ _ENTITIES = {
 
 _LINE_MARKERS = frozenset("-*+>")
 
+# Inclusive code point ranges of letters of other scripts (removed as "silent" together with one
+# adjacent space). Explicit, like the Latin table in ``tokens.py``; decimal digits inside these
+# blocks are mapped to ASCII first and never reach this table.
+_OTHER_SCRIPT_RANGES = (
+    (0x0370, 0x03FF),   # Greek and Coptic
+    (0x0400, 0x052F),   # Cyrillic, Cyrillic Supplement
+    (0x0530, 0x058F),   # Armenian
+    (0x0590, 0x05FF),   # Hebrew
+    (0x0600, 0x08FF),   # Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic, Arabic Extended
+    (0x0900, 0x0DFF),   # Indic scripts
+    (0x0E00, 0x0FFF),   # Thai, Lao, Tibetan
+    (0x1000, 0x139F),   # Myanmar, Georgian, Hangul Jamo, Ethiopic
+    (0x13A0, 0x1DBF),   # Cherokee, Canadian syllabics, Ogham, Runic, Khmer, Mongolian, ...
+    (0x1F00, 0x1FFF),   # Greek Extended
+    (0x2C00, 0x2C5F),   # Glagolitic
+    (0x2C80, 0x2DFF),   # Coptic, Georgian Supplement, Tifinagh, Ethiopic Extended, Cyrillic Extended-A
+    (0x2E80, 0x2FDF),   # CJK radicals
+    (0x3040, 0x31FF),   # Hiragana, Katakana, Bopomofo, Hangul compatibility Jamo
+    (0x3400, 0x4DBF),   # CJK Extension A
+    (0x4E00, 0x9FFF),   # CJK unified ideographs
+    (0xA000, 0xA6FF),   # Yi, Lisu, Vai, Cyrillic Extended-B, Bamum
+    (0xA800, 0xA82F),   # Syloti Nagri
+    (0xA840, 0xABFF),   # Phags-pa, Saurashtra, Kayah Li, Rejang, Javanese, Cham, Tai Viet, Meetei Mayek
+    (0xAC00, 0xD7AF),   # Hangul syllables
+    (0xF900, 0xFAFF),   # CJK compatibility ideographs
+    (0xFB1D, 0xFDFF),   # Hebrew and Arabic presentation forms A
+    (0xFE70, 0xFEFC),   # Arabic presentation forms B
+    (0xFF21, 0xFFDC),   # full-width Latin letters, half-width Katakana and Hangul
+    (0x10000, 0x1EFFF),  # supplementary scripts and mathematical alphanumerics (emoji excluded above)
+    (0x20000, 0x3FFFF),  # CJK Extensions B and later
+)
+
 
 # ---------------------------------------------------------------- character classes
 
@@ -110,7 +143,6 @@ def _is_emoji_like(o: int) -> bool:
         or 0xFE00 <= o <= 0xFE0F
         or 0xE0000 <= o <= 0xE007F
         or o == 0x20E3
-        or o == 0x200D and False
     )
 
 
@@ -120,6 +152,8 @@ def _is_combining(o: int) -> bool:
 
 def _other_script_digit(ch: str) -> str | None:
     o = ord(ch)
+    if o < _ND_BLOCK_STARTS[0]:
+        return None
     for start in _ND_BLOCK_STARTS:
         if start <= o < start + 10:
             return chr(ord("0") + (o - start))
@@ -128,16 +162,17 @@ def _other_script_digit(ch: str) -> str | None:
 
 def _is_silent(ch: str) -> bool:
     """A character removed together with one adjacent space: emoji or a letter of another
-    script (anything alphabetic that is not a Latin letter)."""
+    script (a code point of ``_OTHER_SCRIPT_RANGES`` that is not a decimal digit)."""
     o = ord(ch)
     if _is_emoji_like(o):
         return True
-    if o < 0x80:
+    if o < 0x370 or is_latin_letter(ch):
         return False
-    if is_latin_letter(ch):
+    if _other_script_digit(ch) is not None:
         return False
-    if ch.isalpha():
-        return True
+    for lo, hi in _OTHER_SCRIPT_RANGES:
+        if lo <= o <= hi:
+            return True
     return False
 
 
@@ -180,7 +215,7 @@ def _strip_tags(text: str) -> str:
                 k = name_start
                 while k < j and is_latin_letter(text[k]):
                     k += 1
-                name = text[name_start:k].lower()
+                name = fold(text[name_start:k])
                 if name in ("br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"):
                     out.append("\n")
                 i = j + 1
@@ -198,7 +233,7 @@ def _decode_entities(text: str) -> str:
         ch = text[i]
         if ch == "&":
             j = i + 1
-            while j < n and j - i <= 10 and (text[j].isalnum() or text[j] == "#"):
+            while j < n and j - i <= 10 and (is_alnum(text[j]) or text[j] == "#"):
                 j += 1
             if j < n and text[j] == ";" and j > i + 1:
                 body = text[i + 1:j]
@@ -228,22 +263,30 @@ def _codepoint(value: int) -> str | None:
     return None
 
 
+def _next_positions(text: str, stop: str) -> list[int]:
+    """``nxt[i]`` = smallest ``j >= i`` with ``text[j]`` equal to ``stop`` or a newline, else
+    ``len(text)``. One backward pass; keeps the link reduction linear."""
+    n = len(text)
+    nxt = [n] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        nxt[i] = i if (text[i] == stop or text[i] == "\n") else nxt[i + 1]
+    return nxt
+
+
 def _reduce_links(text: str) -> str:
     """``[text](url)`` -> ``text``; ``![alt](url)`` -> ``alt``."""
     out: list[str] = []
     i = 0
     n = len(text)
+    next_close = _next_positions(text, "]")
+    next_paren = _next_positions(text, ")")
     while i < n:
         ch = text[i]
         if ch == "[" or (ch == "!" and i + 1 < n and text[i + 1] == "["):
             open_at = i if ch == "[" else i + 1
-            j = open_at + 1
-            while j < n and text[j] != "]" and text[j] != "\n":
-                j += 1
+            j = next_close[open_at + 1]
             if j < n and text[j] == "]" and j + 1 < n and text[j + 1] == "(":
-                k = j + 2
-                while k < n and text[k] != ")" and text[k] != "\n":
-                    k += 1
+                k = next_paren[j + 2]
                 if k < n and text[k] == ")":
                     out.append(text[open_at + 1:j])
                     i = k + 1
@@ -254,11 +297,18 @@ def _reduce_links(text: str) -> str:
 
 
 def _strip_line_markers(text: str) -> str:
+    """Remove list/heading/quote markers at the start of every line. Applied until the line no
+    longer changes, so that the pass is a fixed point (``- - 4`` -> ``4`` in one call)."""
     out: list[str] = []
     for line_no, line in enumerate(text.split("\n")):
         if line_no:
             out.append("\n")
-        out.append(_strip_one_line_marker(line))
+        while True:
+            stripped = _strip_one_line_marker(line)
+            if stripped == line:
+                break
+            line = stripped
+        out.append(line)
     return "".join(out)
 
 
@@ -360,9 +410,11 @@ def _map_characters(text: str) -> str:
     return "".join(out)
 
 
-def _has_letter_or_digit(text: str) -> bool:
+def _is_speakable(text: str) -> bool:
+    """Something the scanner can turn into words survived: a Latin letter, an ASCII digit or a
+    fraction glyph (``½`` alone is read as a fraction)."""
     for ch in text:
-        if is_ascii_digit(ch) or is_latin_letter(ch):
+        if is_ascii_digit(ch) or is_latin_letter(ch) or ch in FRACTION_GLYPHS:
             return True
     return False
 
@@ -389,7 +441,7 @@ def sanitize(text: str) -> Sanitized:
     work = _strip_line_markers(work)
     work = _strip_emphasis(work)
     work = _map_characters(work)
-    if not _has_letter_or_digit(work):
+    if not _is_speakable(work):
         return Sanitized(text=text, line_starts=(0,), raw_fallback=True)
     return _collapse_whitespace(work)
 

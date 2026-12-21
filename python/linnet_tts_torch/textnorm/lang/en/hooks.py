@@ -18,7 +18,7 @@ from ...classes import (
     SUFFIX_WORD,
     Suffix,
 )
-from ...tokens import is_latin_letter
+from ...tokens import fold, is_ascii_digit, is_latin_letter, is_upper, is_upper_letter
 from ..base import DotContext, LangHooks
 from .numbers import NBSP, TRAILING_PUNCT
 
@@ -29,26 +29,26 @@ SENTENCE_OPENERS = frozenset("\"“‘'([")
 class EnglishHooks(LangHooks):
     def __init__(self, patterns: dict, lexicon: dict):
         super().__init__(patterns, lexicon)
-        self.ordinal_suffixes = frozenset(s.casefold() for s in patterns.get("ordinal", {}).get("suffixes", ()))
+        self.ordinal_suffixes = frozenset(fold(s) for s in patterns.get("ordinal", {}).get("suffixes", ()))
         self.units = dict(lexicon.get("units", {}))
         self.units_spaced_only = frozenset(lexicon.get("units_spaced_only", ()))
         self.stoplist = frozenset(lexicon.get("identifier_stoplist", ()))
         self.one_word: str = lexicon["ones"][1]
 
-        year_left = {w.casefold() for w in lexicon.get("year_left", ())}
+        year_left = {fold(w) for w in lexicon.get("year_left", ())}
         # a month name to the left makes a four-digit number a year (``March 3, 1066``)
         for month in lexicon.get("months", ()):
-            year_left.add(month.casefold())
+            year_left.add(fold(month))
         for abbr in lexicon.get("month_abbr", {}):
-            year_left.add(abbr.casefold().rstrip("."))
-            year_left.add(abbr.casefold().rstrip(".") + ".")
+            year_left.add(fold(abbr).rstrip("."))
+            year_left.add(fold(abbr).rstrip(".") + ".")
         self.year_left = frozenset(year_left)
         self.year_right = frozenset(w.rstrip(".") for w in lexicon.get("year_right", ()))
 
         self.abbrev = frozenset(lexicon.get("abbrev_guard", ()))
-        self.abbrev_fold = frozenset(w.casefold() for w in self.abbrev)
+        self.abbrev_fold = frozenset(fold(w) for w in self.abbrev)
         self.abbrev_before_digit = frozenset(lexicon.get("abbrev_guard_before_digit", ()))
-        self.abbrev_before_digit_fold = frozenset(w.casefold() for w in self.abbrev_before_digit)
+        self.abbrev_before_digit_fold = frozenset(fold(w) for w in self.abbrev_before_digit)
 
     # -- dots ---------------------------------------------------------------------------------
     def dot_after_number(self, left: tuple[str, ...], right: str, ctx: DotContext) -> str:
@@ -69,12 +69,12 @@ class EnglishHooks(LangHooks):
         first = text[0]
         if first in SENTENCE_OPENERS:
             return True
-        return is_latin_letter(first) and first.isupper()
+        return is_upper_letter(first)
 
     # -- years --------------------------------------------------------------------------------
     def year_context(self, left: tuple[str, ...], right: str) -> bool:
         if left:
-            word = left[0].casefold()
+            word = fold(left[0])
             if word in self.year_left or word.rstrip(".") in self.year_left:
                 return True
         first = right.lstrip(" ")
@@ -97,24 +97,26 @@ class EnglishHooks(LangHooks):
         # glue "": letters directly after the digits
         plain = number.replace(",", "").replace(NBSP, "")
         apostrophe = plain.startswith("'")
-        if chain.casefold() == "s" and "." not in plain:
+        # ``1990s``, ``1990's``, ``'90s``: the plural of the number words (E6)
+        if fold(chain) in ("s", "'s") and "." not in plain:
             digits = plain.lstrip("'")
             kind = SUFFIX_DECADE if (apostrophe or len(digits) == 4) else SUFFIX_PLURAL
             return Suffix(kind, glue, chain)
-        if apostrophe:
+        if apostrophe or chain.startswith("'"):
             return Suffix(SUFFIX_NONE)
-        if chain.casefold() in self.ordinal_suffixes:
+        if fold(chain) in self.ordinal_suffixes:
             return Suffix(SUFFIX_ORDINAL, glue, chain)
         if len(elements) == 1 and head in self.units and head not in self.units_spaced_only:
             return Suffix(SUFFIX_UNIT, glue, chain, unit=head)
         if chain == "x":
             return Suffix(SUFFIX_WORD, glue, chain, elements=elements)
-        if head.isupper() and head not in self.stoplist:
+        if is_upper(head) and head not in self.stoplist:
             return Suffix(SUFFIX_IDENTIFIER, glue, chain, elements=elements)
         return Suffix(SUFFIX_WORD, glue, chain, elements=elements)
 
     # -- grammar ------------------------------------------------------------------------------
-    def case_hint(self, left: tuple[str, ...]) -> str:
+    def case_hint(self, left: tuple[str, ...], cls: str) -> str:
+        """English has no grammatical case: always ``CASE_NONE``."""
         return CASE_NONE
 
     def one_form(self, right: str) -> str:
@@ -127,12 +129,13 @@ class EnglishHooks(LangHooks):
         if left and left[0].endswith("."):
             candidates.append(left[0] + token)
         for cand in candidates:
-            if cand in self.abbrev or cand.casefold() in self.abbrev_fold:
+            if cand in self.abbrev or fold(cand) in self.abbrev_fold:
                 return GUARD_KEEP_DOT
-        before_digit = right.lstrip(" ")[:1].isdigit()
+        first = right.lstrip(" ")[:1]
+        before_digit = bool(first) and is_ascii_digit(first)
         if before_digit:
             for cand in candidates:
-                if cand in self.abbrev_before_digit or cand.casefold() in self.abbrev_before_digit_fold:
+                if cand in self.abbrev_before_digit or fold(cand) in self.abbrev_before_digit_fold:
                     return GUARD_KEEP_DOT
         return GUARD_SENTENCE_END
 

@@ -34,6 +34,7 @@ from ..classes import (
     Identifier,
     Measure,
     Money,
+    Num,
     NumberChain,
     Ordinal,
     Percent,
@@ -55,12 +56,17 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 class SpanContext:
     """What a verbalizer or hook may look at around a span.
 
-    ``left``        up to two words before the span, nearest first. A word is a run of letters
-                    with an attached trailing ``.`` when present (``"Nr."``, ``"der"``), or a
-                    stand-alone symbol token (``"#"``). Separators (``, ; :`` quotes, brackets,
-                    dashes) and digit runs are skipped.
-    ``right``       the sanitized text after the span with leading spaces removed; ``""`` at the
-                    end of the input. Hooks look at its first word/character only.
+    ``left``        up to two words before the span, nearest first, taken from a window of
+                    ``scanner.LEFT_WINDOW`` tokens. A word is a run of letters with an attached
+                    trailing ``.`` when present (``"Nr."``, ``"der"``), or a stand-alone symbol
+                    token (``"#"``). Separators (``, ; :`` quotes, brackets, dashes) and digit
+                    runs are skipped.
+    ``right``       the first ``scanner.RIGHT_WORDS`` (three) whitespace-delimited chunks of
+                    the sanitized text after the span on the same input line, leading spaces
+                    removed; ``""`` at the end of the input or line. Hooks need at most two
+                    chunks (``n. Chr.``) plus the start of the next one.
+    ``range_end``   True while the right end of a ``Range`` is rendered (the left context then
+                    belongs to the whole range, not to this end).
     ``line_start``  True when the span begins a line of the original input.
     ``n_enum_lines`` number of input lines that begin with ``<digits>.``.
     """
@@ -69,6 +75,7 @@ class SpanContext:
     right: str = ""
     line_start: bool = False
     n_enum_lines: int = 0
+    range_end: bool = False
 
     def left_word(self, index: int = 0) -> str:
         return self.left[index] if index < len(self.left) else ""
@@ -162,15 +169,36 @@ class Verbalizer(ABC):
         return f"{left} {joiner} {right}"
 
     # -- codes -------------------------------------------------------------------------------
-    @abstractmethod
     def telephone(self, rec: Telephone, ctx: SpanContext) -> str:
-        """``Telephone{groups, country_code, separators}`` -> digits one by one, groups separated
-        by ``", "``, ``+CC`` -> ``plus`` + cardinal."""
+        """``Telephone{groups, country_code, separators}``. Default: every group digit by
+        digit, groups separated by ``", "``; a country code becomes ``connectives["plus"]`` +
+        :meth:`country_code`."""
+        groups = [self.digits(Digits(g), ctx) for g in rec.groups]
+        if rec.country_code:
+            groups.insert(0, f"{self._connective('plus')} {self.country_code(rec.country_code, ctx)}".strip())
+        return ", ".join(groups)
 
-    @abstractmethod
+    def country_code(self, digits: str, ctx: SpanContext) -> str:
+        """Reading of the digits after ``+`` in a telephone number. Default follows
+        ``lexicon["telephone_country_code"]``: ``"cardinal"`` (``plus neunundvierzig``) or
+        ``"digits"`` (``plus four nine``, the default)."""
+        if self.lexicon.get("telephone_country_code", "digits") == "cardinal":
+            return self.cardinal(Cardinal(Num(digits)), ctx)
+        return self.digits(Digits(digits), ctx)
+
     def version(self, rec: Version, ctx: SpanContext) -> str:
-        """``Version{components, prefix}`` -> components joined by the dotted connective
-        (``8.4.9`` -> ``eight point four point nine``)."""
+        """``Version{components, prefix}``. Default: components (see :meth:`digit_block`) joined
+        by ``connectives["dotted"]`` (``8.4.9`` -> ``eight point four point nine``), the prefix
+        letters copied in front (``v2`` -> ``v two``)."""
+        body = f" {self._connective('dotted')} ".join(self.digit_block(c, ctx) for c in rec.components)
+        return f"{rec.prefix} {body}" if rec.prefix else body
+
+    def digit_block(self, block: str, ctx: SpanContext) -> str:
+        """A digit block of a version or identifier: a block with a leading zero is read digit
+        by digit (``04`` -> ``zero four``), any other as a cardinal."""
+        if len(block) > 1 and block[0] == "0":
+            return self.digits(Digits(block), ctx)
+        return self.cardinal(Cardinal(Num(block)), ctx)
 
     @abstractmethod
     def identifier(self, rec: Identifier, ctx: SpanContext) -> str:
@@ -235,10 +263,17 @@ class Verbalizer(ABC):
     def _connective(self, key: str) -> str:
         return self.lexicon.get("connectives", {}).get(key, "")
 
+    def sign_prefix(self, sign: str) -> str:
+        """``"-"`` -> ``connectives["minus"] + " "``, ``"+"`` -> ``connectives["plus"] + " "``,
+        ``""`` -> ``""``. Shared by every number rendering."""
+        if sign == "-":
+            return self._connective("minus") + " "
+        if sign == "+":
+            return self._connective("plus") + " "
+        return ""
 
-def _num(digits: str):
-    from ..classes import Num
 
+def _num(digits: str) -> Num:
     return Num(digits=digits)
 
 
@@ -246,8 +281,8 @@ class LangHooks(ABC):
     """Context decisions the scanner delegates to the language. Fixed set; no other hook exists.
 
     ``left``/``right`` follow the :class:`SpanContext` conventions: ``left`` is up to two words
-    before the number (nearest first, attached trailing ``.`` kept), ``right`` is the text after
-    the span with leading spaces removed (``""`` at the end of the input).
+    before the number (nearest first, attached trailing ``.`` kept), ``right`` is the first few
+    words after the span with leading spaces removed (``""`` at the end of the input or line).
     """
 
     def __init__(self, patterns: dict, lexicon: dict):
@@ -281,9 +316,11 @@ class LangHooks(ABC):
         whole hyphen-joined tail (``"s"``, ``"year-old"``, ``"kg-Sack"``, ``"ige"``, ``"K"``).
         Return ``Suffix(kind=SUFFIX_NONE)`` when the chain is an unrelated word."""
 
-    def case_hint(self, left: tuple[str, ...]) -> str:
+    def case_hint(self, left: tuple[str, ...], cls: str) -> str:
         """Grammatical case implied by the words before a number (``CASE_DAT``, ``CASE_NOM``,
-        ``CASE_EIN`` or ``CASE_NONE``). Default: ``CASE_NONE``."""
+        ``CASE_EIN`` or ``CASE_NONE``) for a record of class ``cls`` (``CLS_ORDINAL``,
+        ``CLS_DATE``, ``CLS_MEASURE`` or ``CLS_MONEY``; a measure may follow other rules than an
+        ordinal, e.g. the dative of ``vor 1 Jahr``). Default: ``CASE_NONE``."""
         return CASE_NONE
 
     @abstractmethod

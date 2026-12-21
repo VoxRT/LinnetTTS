@@ -81,20 +81,24 @@ The core asks the language seven questions it cannot answer from data alone:
 | `sentence_start(right) -> bool` | Does the text to the right begin a new sentence? Used to restore a consumed dot and to decide capitalization. |
 | `year_context(left, right) -> bool` | Is this 1000..2999 number a year given its neighbours? |
 | `attached_suffix(number, glue, chain) -> Suffix` | Letters glued to a number (`5th`, `'90s`, `80er`, `100-Meter-Lauf`, `50%ige`): classify as `Suffix(kind, ...)` or `SUFFIX_NONE`. |
-| `case_hint(left) -> str` | Grammatical case from the left context (`CASE_NONE`/`NOM`/`DAT`/`EIN`); default `CASE_NONE`. |
+| `case_hint(left, cls) -> str` | Grammatical case from the left context (`CASE_NONE`/`NOM`/`DAT`/`EIN`) for a record of class `cls` (`CLS_ORDINAL`, `CLS_DATE`, `CLS_MEASURE`, `CLS_MONEY`); default `CASE_NONE`. |
 | `one_form(right) -> str` | Spoken form of a bare `1` given the word to its right (`one`; `eins`/`ein`). |
 | `abbrev_guard(token, left, right) -> str` | Does this dotted word keep its dot (`GUARD_KEEP_DOT`) or end a sentence (`GUARD_SENTENCE_END`)? |
 
 `left` is a tuple of up to two words to the left (nearest first, dotted abbreviations keep their
-dot); `right` is the rest of the input line, leading spaces removed.
+dot, taken from a window of twelve tokens); `right` is the first three whitespace-delimited
+chunks of the input line after the span, leading spaces removed (`""` at the end of the line).
 
 ### `Verbalizer` (`lang/base.py`)
 
 Abstract: `cardinal`, `ordinal`, `decimal`, `year`, `digits`, `percent`, `money`, `measure`,
-`date`, `time`, `telephone`, `version`, `identifier`, `with_suffix`,
-`range_join(left_str, right_str, rec, ctx)`. Each takes `(record, ctx: SpanContext)` and returns
-a string with no digits. `SpanContext` gives the left words, the right text, and whether the
-span starts a line.
+`date`, `time`, `identifier`, `with_suffix`, `range_join(left_str, right_str, rec, ctx)`. Defaults
+parameterised by the lexicon (`connectives`, `telephone_country_code`): `score`, `telephone`,
+`country_code`, `version`, `digit_block`, `sign_prefix`, `fraction_glyph`, `symbol`,
+`electronic`, `number_chain`. Both constructors are `(patterns, lexicon)`. Each method takes
+`(record, ctx: SpanContext)` and returns a string with no digits. `SpanContext` gives the left
+words, the right text, whether the span starts a line and whether the record is the right end of
+a range.
 
 ### Records (`classes.py`)
 
@@ -108,8 +112,9 @@ python -m pytest tests/textnorm -q
 ```
 
 `tests/textnorm/<lang>.jsonl` are the golden vectors (byte-exact), `test_invariants.py` checks
-no digits, non-empty output, idempotence, final punctuation and near-linear time. A language
-whose module raises `NotImplementedError` is skipped with a reason.
+no digits, non-empty output, idempotence, final punctuation, near-linear time (with a hard bound
+on inputs that once took quadratic time) and the public API contract; `test_regressions.py` pins
+behaviour fixed in code review. Nothing is skipped.
 
 ## Design rules
 

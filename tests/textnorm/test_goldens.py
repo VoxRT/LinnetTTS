@@ -1,7 +1,7 @@
 """Golden vectors of the text normalizer: tests/textnorm/<lang>.jsonl.
 
 Every vector is one test case; it fails when the output differs from ``expected`` by a single
-byte. Languages whose module is not implemented yet are skipped with a reason.
+byte. Nothing here is skipped: a language that is registered must be implemented.
 """
 
 from __future__ import annotations
@@ -11,10 +11,7 @@ from pathlib import Path
 
 import pytest
 
-try:
-    from linnet_tts_torch.textnorm import Normalizer, available_languages
-except ImportError as exc:  # pragma: no cover - the package needs its dependencies installed
-    pytest.skip(f"linnet_tts_torch not importable: {exc}", allow_module_level=True)
+from linnet_tts_torch.textnorm import Normalizer, available_languages
 
 HERE = Path(__file__).parent
 
@@ -30,19 +27,12 @@ def load_vectors(lang: str) -> list[dict]:
     return rows
 
 
-def _normalizer(lang: str) -> Normalizer:
-    try:
-        return Normalizer(lang)
-    except NotImplementedError as exc:
-        pytest.skip(str(exc))
-
-
 _NORMALIZERS: dict[str, Normalizer] = {}
 
 
 def _get(lang: str) -> Normalizer:
     if lang not in _NORMALIZERS:
-        _NORMALIZERS[lang] = _normalizer(lang)
+        _NORMALIZERS[lang] = Normalizer(lang)
     return _NORMALIZERS[lang]
 
 

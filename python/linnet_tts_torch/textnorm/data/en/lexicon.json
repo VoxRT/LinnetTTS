@@ -39,14 +39,14 @@
     "Sunday"
   ],
   "ampm": {
-    "am": "A M",
-    "a.m.": "A M",
-    "AM": "A M",
-    "A.M.": "A M",
-    "pm": "P M",
-    "p.m.": "P M",
-    "PM": "P M",
-    "P.M.": "P M"
+    "am": "am",
+    "a.m.": "am",
+    "AM": "am",
+    "A.M.": "am",
+    "pm": "pm",
+    "p.m.": "pm",
+    "PM": "pm",
+    "P.M.": "pm"
   },
   "currencies": {
     "USD": {
@@ -551,7 +551,8 @@
     "oh": "oh",
     "score": "to",
     "range": "to",
-    "range_between": "and"
+    "range_between": "and",
+    "dotted": "point"
   },
   "electronic": {
     "@": "at",
@@ -882,5 +883,11 @@
   },
   "digit_oh": "oh",
   "digit_zero": "zero",
-  "oclock": "o'clock"
+  "oclock": "o'clock",
+  "ampm_spoken": {
+    "am": "A M",
+    "pm": "P M"
+  },
+  "telephone_country_code": "digits",
+  "coordinators": []
 }

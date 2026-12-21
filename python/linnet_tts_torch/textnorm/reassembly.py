@@ -6,9 +6,14 @@ Core rules (identical for every language):
 * **sentence-start capitalization**: the first letter of a span is upper-cased when the span
   starts the input or follows ``.``, ``!`` or ``?`` (closing/opening quotes and brackets are
   transparent). A ``...`` is not a sentence end, nor are ``:`` and ``;``, nor a dot inside another
-  span (``3.14``), nor an abbreviation dot (``LangHooks.abbrev_guard`` says ``keep_dot``);
-* **consumed-dot restoration**: a span that swallowed a dot (``a.m.``, ``15.12.``, ``5 Std.``)
-  gets its dot back iff it ends the input or ``LangHooks.sentence_start(right)`` is True;
+  span (``3.14``), nor a dot glued between two spans (``$1,000,000.00`` read in a language whose
+  decimal separator is the comma), nor an abbreviation dot (``LangHooks.abbrev_guard`` says
+  ``keep_dot``). A span whose rendering begins with letters copied from the input (``a1``,
+  ``www.example.de``, ``v2.0``) is never capitalized: the normalizer does not change the case of
+  letters it did not produce;
+* **consumed-dot restoration**: a span that swallowed a dot (``a.m.``, ``15.12.``, ``5 Std.``,
+  ``3 Jan.``) gets its dot back iff it ends the input or ``LangHooks.sentence_start(right)`` is
+  True;
 * a space is inserted where a span and a neighbouring letter/digit would otherwise touch
   (``#5`` -> ``number five``, ``x`` + squared);
 * remaining U+00A0 group separators become spaces, runs of spaces collapse to one, the ends are
@@ -24,12 +29,19 @@ from .classes import (
     SENTENCE_FINAL,
 )
 from .lang.base import LanguageModule
-from .scanner import Span, right_text
-from .tokens import LETTER, PUNCT, Token, is_alnum
+from .scanner import Span, left_words, right_text
+from .tokens import LETTER, PUNCT, SPACE, Token, capitalize_first, is_alnum
 
 
 def assemble(text: str, tokens: list[Token], spans: list[Span], rendered: list[str], lang: LanguageModule,
              line_starts: tuple[int, ...] = (0,)) -> str:
+    """Build the output text.
+
+    ``text``/``tokens`` are the sanitized text and its tokens, ``spans`` the (range-combined)
+    spans in order and ``rendered[k]`` the words the verbalizer produced for ``spans[k]``
+    (``""`` for a silent span). ``line_starts`` are the offsets at which input lines began.
+    Applies the core rules listed in the module docstring and returns the final string."""
+    starts = tuple(sorted(line_starts))
     in_span = [False] * len(tokens)
     for sp in spans:
         for k in range(sp.start, sp.end):
@@ -44,9 +56,9 @@ def assemble(text: str, tokens: list[Token], spans: list[Span], rendered: list[s
             sp = spans[s]
             out = rendered[s]
             if out:
-                if _at_sentence_start(text, tokens, line_starts, in_span, sp, lang):
-                    out = _capitalize(out)
-                if sp.consumed_dot and _restore_dot(text, tokens, line_starts, sp, lang):
+                if not _starts_with_copied_letters(tokens, sp, out) and _at_sentence_start(text, tokens, starts, in_span, sp, lang):
+                    out = capitalize_first(out)
+                if sp.consumed_dot and _restore_dot(text, tokens, starts, sp, lang):
                     out += "."
                 if pieces and is_alnum(pieces[-1][-1]) and is_alnum(out[0]):
                     pieces.append(" ")
@@ -56,7 +68,7 @@ def assemble(text: str, tokens: list[Token], spans: list[Span], rendered: list[s
             s += 1
             continue
         tok = tokens[i]
-        if tok.kind == "space":
+        if tok.kind == SPACE:
             pieces.append(" ")
             trailing_alnum = False
         else:
@@ -83,15 +95,11 @@ def _collapse(text: str) -> str:
     return "".join(out)
 
 
-def _capitalize(text: str) -> str:
-    for idx, ch in enumerate(text):
-        if is_alnum(ch):
-            if ch.islower():
-                up = ch.upper()
-                if len(up) == 1:
-                    return text[:idx] + up + text[idx + 1:]
-            return text
-    return text
+def _starts_with_copied_letters(tokens: list[Token], sp: Span, out: str) -> bool:
+    """The rendering begins with the span's first token copied as written (``a1`` -> ``a one``,
+    ``www.example.de``, ``v2.0`` -> ``v two point zero``): those letters keep their case."""
+    first = tokens[sp.start]
+    return first.kind == LETTER and out.startswith(first.text)
 
 
 def _restore_dot(text: str, tokens: list[Token], line_starts: tuple[int, ...], sp: Span, lang: LanguageModule) -> bool:
@@ -104,7 +112,7 @@ def _restore_dot(text: str, tokens: list[Token], line_starts: tuple[int, ...], s
 def _at_sentence_start(text: str, tokens: list[Token], line_starts: tuple[int, ...], in_span: list[bool], sp: Span, lang: LanguageModule) -> bool:
     k = sp.start - 1
     # opening quotes/brackets and spaces directly before the span are transparent
-    while k >= 0 and (tokens[k].kind == "space" or (tokens[k].kind == PUNCT and tokens[k].text in OPENING_PUNCT)):
+    while k >= 0 and (tokens[k].kind == SPACE or (tokens[k].kind == PUNCT and tokens[k].text in OPENING_PUNCT)):
         k -= 1
     if k < 0:
         return True
@@ -123,28 +131,17 @@ def _at_sentence_start(text: str, tokens: list[Token], line_starts: tuple[int, .
     # ``...`` is a pause, not a sentence end
     if k >= 1 and tokens[k - 1].kind == PUNCT and tokens[k - 1].text == ".":
         return False
+    # a dot glued between two spans with no space after it is a separator, not a sentence end
+    if k == sp.start - 1 and k >= 1 and in_span[k - 1]:
+        return False
     # abbreviation dot: ``Dr.``, ``No.``, ``z. B.``
     if k >= 1 and tokens[k - 1].kind == LETTER and not in_span[k - 1]:
         word = tokens[k - 1].text + "."
-        left = _left_words_before(tokens, k - 1)
+        left = left_words(tokens, k - 1)
         right = right_text(text, tokens, line_starts, k + 1)
         if lang.hooks.abbrev_guard(word, left, right) == GUARD_KEEP_DOT:
             return False
     return True
-
-
-def _left_words_before(tokens: list[Token], idx: int) -> tuple[str, ...]:
-    words: list[str] = []
-    k = idx - 1
-    while k >= 0 and len(words) < 2:
-        t = tokens[k]
-        if t.kind == LETTER:
-            words.append(t.text)
-        elif t.kind == PUNCT and t.text == "." and k >= 1 and tokens[k - 1].kind == LETTER:
-            words.append(tokens[k - 1].text + ".")
-            k -= 1
-        k -= 1
-    return tuple(words)
 
 
 __all__ = ["assemble"]

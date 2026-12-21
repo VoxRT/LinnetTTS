@@ -29,21 +29,14 @@ from ...classes import (
     Percent,
     Range,
     Suffixed,
-    Telephone,
     Time,
-    Version,
     Year,
 )
+from ...tokens import capitalize_first, is_upper_letter, to_lower
 from ..base import SpanContext, Verbalizer
-from .hooks import DeHooks
 from .numbers import NumberWords
 
-_PERCENT_STEM = "prozentig"
 _ARTICLES = ("ein ", "eine ", "einem ", "einer ")
-
-
-def _capitalize(word: str) -> str:
-    return word[:1].upper() + word[1:]
 
 
 def _strip_article(form: str) -> str:
@@ -53,11 +46,14 @@ def _strip_article(form: str) -> str:
     return form
 
 
-class DeVerbalizer(Verbalizer):
-    def __init__(self, patterns: dict, lexicon: dict, hooks: DeHooks):
+class GermanVerbalizer(Verbalizer):
+    def __init__(self, patterns: dict, lexicon: dict):
         super().__init__(patterns, lexicon)
-        self.hooks = hooks
         self.words = NumberWords(lexicon)
+        self.percent_stem: str = lexicon["percent_stem"]
+        year_cfg = patterns.get("year", {})
+        self.two_digit_year: str = year_cfg.get("two_digit_year", "cardinal")
+        self.two_digit_pivot: int = int(year_cfg.get("two_digit_pivot", 49))
         self.units: dict[str, list[str]] = lexicon["units"]
         self.one_dat: dict[str, str] = lexicon["one_dat"]
         self.months: list[str] = lexicon["months"]
@@ -67,19 +63,12 @@ class DeVerbalizer(Verbalizer):
             for s in list(entry.get("symbols", ())) + list(entry.get("words", ())):
                 self.currency_by_surface[s] = code
         self.decimal_word = self._connective("decimal")
-        self.dotted_word = self._connective("dotted")
         self.time_word = self._connective("time")
-        self.minus_word = self._connective("minus")
-        self.plus_word = self._connective("plus")
 
     # -- shared helpers ----------------------------------------------------------------------
 
     def _sign(self, num: Num) -> str:
-        if num.sign == "-":
-            return self.minus_word + " "
-        if num.sign == "+":
-            return self.plus_word + " "
-        return ""
+        return self.sign_prefix(num.sign)
 
     def _int(self, num: Num) -> int:
         return int(num.digits) if num.digits else 0
@@ -137,8 +126,13 @@ class DeVerbalizer(Verbalizer):
         return self.words.ordinal_stem(n, lead_ein) + ending
 
     def _year_text(self, text: str) -> str:
+        """Year of a date as written: four digits -> year reading; two digits follow the data
+        flag ``patterns.year.two_digit_year`` (``expand`` around the pivot, else cardinal)."""
         if len(text) == 4:
             return self.words.year(int(text))
+        if len(text) == 2 and self.two_digit_year == "expand":
+            century = 2000 if int(text) <= self.two_digit_pivot else 1900
+            return self.words.year(century + int(text))
         return self.words.cardinal(int(text))
 
     # -- numbers -----------------------------------------------------------------------------
@@ -208,7 +202,7 @@ class DeVerbalizer(Verbalizer):
         one, many = self.units[rec.unit]
         num = rec.value
         if self._is_plain_one(num):
-            if self.hooks.measure_dative(ctx.left) and rec.unit in self.one_dat:
+            if rec.case == CASE_DAT and rec.unit in self.one_dat:
                 return self._sign(num) + self.one_dat[rec.unit]
             return self._sign(num) + one
         return f"{self._number(num)} {many}"
@@ -241,27 +235,10 @@ class DeVerbalizer(Verbalizer):
             text += " " + self.words.cardinal(int(rec.minute))
         return text
 
-    # -- codes -------------------------------------------------------------------------------
-
-    def telephone(self, rec: Telephone, ctx: SpanContext) -> str:
-        groups: list[str] = []
-        if rec.country_code:
-            groups.append(f"{self.plus_word} {self.words.cardinal(int(rec.country_code))}")
-        for g in rec.groups:
-            groups.append(self._frac_words(g))
-        return ", ".join(groups)
-
-    def version(self, rec: Version, ctx: SpanContext) -> str:
-        comps = [self._digit_block(c) for c in rec.components]
-        text = f" {self.dotted_word} ".join(comps)
-        if rec.prefix:
-            return f"{rec.prefix} {text}"
-        return text
+    # -- codes (telephone and version use the ``Verbalizer`` defaults) ------------------------
 
     def _digit_block(self, block: str) -> str:
-        if len(block) > 1 and block.startswith("0"):
-            return self._frac_words(block)
-        return self.words.cardinal(int(block))
+        return self.digit_block(block, SpanContext())
 
     def identifier(self, rec: Identifier, ctx: SpanContext) -> str:
         out = ""
@@ -296,16 +273,16 @@ class DeVerbalizer(Verbalizer):
             return text
         base = self._number(num, lead_ein=False, one_word=self.words.one_bound)
         if sfx.kind == SUFFIX_PERCENT:
-            return base + _PERCENT_STEM + sfx.ending
+            return base + self.percent_stem + sfx.ending
         if sfx.kind == SUFFIX_COMPOUND:
             is_one = self._is_plain_one(num)
             elems = [self._compound_element(e, is_one) for e in sfx.elements]
-            return "-".join([_capitalize(base)] + elems)
+            return "-".join([capitalize_first(base)] + elems)
         if sfx.kind == SUFFIX_WORD:
             elems = list(sfx.elements) or [sfx.chain]
             first = elems[0]
-            if first[:1].isupper():
-                text = _capitalize(base) + first[:1].lower() + first[1:]
+            if first and is_upper_letter(first[0]):
+                text = capitalize_first(base) + to_lower(first[0]) + first[1:]
             else:
                 text = base + first
             if len(elems) > 1:
@@ -345,4 +322,4 @@ class DeVerbalizer(Verbalizer):
         return f"{left} {word} {right}"
 
 
-__all__ = ["DeVerbalizer"]
+__all__ = ["GermanVerbalizer"]

@@ -38,9 +38,9 @@ to be confirmed by the language engineer against the golden vectors.
 | `number.dotted_min_components` | int | minimal number of components for `a.b.c` to be a VERSION without a prefix word (`3` EN; `2` DE, because `1.5` is not a decimal there) |
 | `year.bare_window` | [int, int] | inclusive range of four-digit numbers read as YEAR without context (`[1500, 2099]`) |
 | `year.context_window` | [int, int] | range read as YEAR only when `LangHooks.year_context` is true (`[1000, 2999]`) |
-| `year.two_digit_year` | str | `"expand"` (two-digit years in dates are expanded with `two_digit_pivot`) or `"cardinal"` (read as a plain number) |
+| `year.two_digit_year` | str | `"expand"` (two-digit years in dates are expanded with `two_digit_pivot`) or `"cardinal"` (read as a plain number); read by both verbalizers |
 | `year.two_digit_pivot` | int | with `expand`: `00..pivot` → 20xx, `pivot+1..99` → 19xx |
-| `year.non_year_operators` | list[str] | an operator glyph adjacent to the number cancels YEAR (`×`, `x`, `+`, `=`, `:`) |
+| `year.non_year_operators` | list[str] | an operator glyph adjacent to the number cancels YEAR (`×`, `x`, `+`, `=`, `:`); a *letter* entry (`x`) is also the dimension operator between digits (`4x4`), spoken through `symbols["<letter>_between_numbers"]` |
 | `date.order` | str | `"MDY"` or `"DMY"`: reading of ambiguous numeric dates `a/b/c` |
 | `date.auto_swap` | bool | if the first field exceeds 12 and the second does not, swap the order |
 | `date.numeric_separators` | list[str] | separators accepted inside numeric dates |
@@ -48,7 +48,7 @@ to be confirmed by the language engineer against the golden vectors.
 | `date.day_month_trailing_dot` | bool | `15.12.` (day and month with dots, no year) is a date |
 | `date.text_forms` | list[str] | which textual forms exist: `month_day` (`May 5`), `day_month` (`5 May`, `5. Mai`), `day_of_month` (`5th of May`) |
 | `date.day_marker` | str | `"ordinal_suffix"` (`5th May`), `"dot"` (`5. Mai`) or `"none"` |
-| `date.day_marker_required` | bool | a bare cardinal before a month name is **not** a date (`true` DE: `5 Mai` stays a cardinal) *(verify)* |
+| `date.day_marker_required` | bool | a bare cardinal before a month name is **not** a date (`true` DE: `5 Mai` stays a cardinal) |
 | `date.of_words` | list[str] | words between the day and the month in `day_of_month` |
 | `time.separators` | list[str] | hour/minute separators (`":"`) |
 | `time.dot_separator_with_suffix` | bool | `15.30 Uhr` is a time when followed by a suffix word (`true` DE) |
@@ -64,6 +64,7 @@ to be confirmed by the language engineer against the golden vectors.
 | `range.joiner_words` | list[str] | words that join two numbers into a RANGE (`to`, `bis`) |
 | `range.pair_words` | list[[str, str]] | opener/joiner pairs (`["between", "and"]`, `["zwischen", "und"]`); the opener must stand right before the left number |
 | `electronic.schemes_dropped` | list[str] | URL prefixes removed silently before reading an address |
+| `electronic.host_prefixes` | list[str] | letter blocks that mark an address when followed by `.` and a letter/digit (`www`); matched case-insensitively |
 
 ## lexicon.json
 
@@ -76,7 +77,7 @@ to be confirmed by the language engineer against the golden vectors.
 | `month_abbr` | dict[str, int] | abbreviation surface → month number 1..12; a surface may end with a dot (`"Jan."`) |
 | `weekdays` | list[str] | full weekday names (recognized as left context of dates) |
 | `weekday_abbr` | list[str] | abbreviated weekdays (optional) |
-| `ampm` | dict[str, str] | meridiem surface (`am`, `p.m.`, `PM`) → spoken form; empty when the language has none |
+| `ampm` | dict[str, str] | meridiem surface (`am`, `p.m.`, `PM`) → `"am"` or `"pm"`; empty when the language has none. The spoken form is language-free data (EN: `ampm_spoken`) |
 | `currencies` | dict[code, object] | ISO code → `{symbols: [surfaces], words: [surfaces], minor_words: [surfaces], decimal_words: [...] (optional), forms: {opaque}}`. `symbols` may stand before the amount glued or spaced (`$5`, `US$ 5`); `words` and `minor_words` are recognized after the amount; `forms` is handed to the verbalizer untouched |
 | `scales` | dict[surface, object] | `{exp: int, standalone: bool}`; glued (`5k`) or spaced (`5 Mio.`) scale words; `standalone` = may follow with a space |
 | `units` | dict[surface, [one, many]] | measure unit surface → spoken singular and plural |
@@ -84,7 +85,9 @@ to be confirmed by the language engineer against the golden vectors.
 | `units_spaced_only` | list[str] | unit surfaces recognized only after a space (`s`, `l`, `g` EN — `5s` is a plural) |
 | `symbols` | dict[str, str] | glyph (optionally with `_<context>`) → spoken form; the core looks up `<glyph>_<context>` first, then `<glyph>`; a glyph with no entry is silent |
 | `fraction_glyph_with_whole` | dict[str, str] | spoken form of a fraction glyph after a whole number (`2½` → `two and a half`); falls back to `symbols` |
-| `connectives` | dict[str, str] | words the default verbalizer methods use: `and`, `score`, `range`, `range_between`; others are language-free |
+| `connectives` | dict[str, str] | words the default verbalizer methods use: `and`, `score`, `range`, `range_between`, `dotted` (between version components), `plus`, `minus`; others are language-free |
+| `telephone_country_code` | str | `"digits"` (`+49` → `plus four nine`) or `"cardinal"` (`plus neunundvierzig`): reading of the country code by the default `telephone` method |
+| `coordinators` | list[str] | coordinating words (`und`, `oder`, `bzw.`, `sowie`); the RANGE pass joins a dot-ordinal pair across them (`1. und 2.` → `Erste und zweite.`), and the DE `case_hint` looks through them (`am 15. und 16. Mai`); empty for EN |
 | `electronic` | dict[str, str] | punctuation inside addresses → spoken form (`.` → `dot`); a glyph missing here is dropped |
 | `year_left` | list[str] | words to the left that make a 1000..2999 number a YEAR (`in`, `since`, `Jahr`) |
 | `year_right` | list[str] | words to the right that make it a YEAR (`AD`, `n. Chr.`) |
@@ -94,21 +97,30 @@ to be confirmed by the language engineer against the golden vectors.
 | `telephone_triggers` | list[str] | words that announce a telephone number (`Tel`, `phone`, `Handy`) |
 | `identifier_stoplist` | list[str] | all-caps words that are ordinary words, never identifier prefixes (`A`, `I`, `AN`) |
 | `abbrev_guard` | list[str] | abbreviations whose dot does not end a sentence (`Mr.`, `Dr.`, `z. B.`); used by the default `abbrev_guard` logic of the language module |
-| `abbrev_guard_before_digit` | list[str] | abbreviations that keep their dot only before a number (`No.`, `p.`) *(EN)* |
+| `abbrev_guard_before_digit` | list[str] | abbreviations that keep their dot only before a number (`No.`, `p.`) *(EN, optional)* |
 | `sentence_starters` | list[str] | capitalized words that mark a sentence start after a number-final dot (DE) |
 
 ### Language-free keys (read by the language module only)
 
-EN: `ones`, `tens`, `scale_words`, `hundred`, `ordinal_irregular`, `digit_oh`, `digit_zero`, `oclock`.
+EN: `ones`, `tens`, `scale_words`, `hundred`, `ordinal_irregular`, `digit_oh`, `digit_zero`, `oclock`,
+`ampm_spoken` (`am`/`pm` → `A M`/`P M`).
 
 DE: `ones`, `one_bound`, `tens`, `hundred`, `thousand`, `and`, `scale_words`, `ordinal_stems`,
 `ordinal_suffix_lt20`, `ordinal_suffix_ge20`, `ordinal_default_ending`,
 `ordinal_date_default_ending`, `letters_spoken`, `one_dat`, `unit_dat_left`, `case_en`,
-`case_en_prep_der`, `case_e`, `case_es`.
+`case_en_prep_der`, `case_e`, `case_es`, `percent_stem` (`prozentig`), `decade_suffixes`
+(`er`, `ern`).
+
+A word may legitimately appear in several DE lists: `seit` is in `case_en` (dative before a bare
+ordinal, `seit 3. Mai`), in `case_en_prep_der` (`seit der 3. Runde`), in `unit_dat_left` (`seit 1
+Woche` → `seit einer Woche`) and in `year_left`; each list answers a different question.
 
 A language may add keys freely; a key the core does not know is ignored. The core never
-requires a key that is listed as optional above; every other core key must be present (an empty
-list or object is fine).
+requires a key that is listed as optional above (`weekday_abbr`, `abbrev_guard_before_digit`);
+every other core key must be present in every language (an empty list or object is fine), which
+`tests/textnorm/test_regressions.py` checks. Case-insensitive matching anywhere in the normalizer
+uses the simple Latin lower-case table of `tokens.py` (no `ß` → `ss`), so list entries need no
+special folding.
 
 ## Changing a table
 

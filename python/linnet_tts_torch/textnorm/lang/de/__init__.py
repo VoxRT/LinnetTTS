@@ -1,23 +1,27 @@
-"""Language module 'de': tables in data/de, German Verbalizer and LangHooks.
+"""Language module 'de': tables in data/de, ``GermanVerbalizer`` and ``GermanHooks``.
 
 * :mod:`.numbers` - cardinal / ordinal-stem / year spelling from the lexicon tables;
-* :mod:`.hooks` - ``DeHooks`` (dot after a number, sentence starts, year context, attached
+* :mod:`.hooks` - ``GermanHooks`` (dot after a number, sentence starts, year context, attached
   suffixes, grammatical case, the form of 1, abbreviation dots);
-* :mod:`.verbalizer` - ``DeVerbalizer`` (one method per record class).
+* :mod:`.verbalizer` - ``GermanVerbalizer`` (one method per record class).
 """
 
 from __future__ import annotations
 
 from ..base import LanguageModule, load_tables
-from .hooks import DeHooks
-from .verbalizer import DeVerbalizer
+from .hooks import GermanHooks
+from .verbalizer import GermanVerbalizer
 
 
 def build() -> LanguageModule:
     patterns, lexicon = load_tables("de")
-    hooks = DeHooks(patterns, lexicon)
-    verbalizer = DeVerbalizer(patterns, lexicon, hooks)
-    return LanguageModule("de", patterns, lexicon, hooks, verbalizer)
+    return LanguageModule(
+        code="de",
+        patterns=patterns,
+        lexicon=lexicon,
+        hooks=GermanHooks(patterns, lexicon),
+        verbalizer=GermanVerbalizer(patterns, lexicon),
+    )
 
 
-__all__ = ["build"]
+__all__ = ["GermanHooks", "GermanVerbalizer", "build"]

@@ -7,7 +7,10 @@ Two adjacent numeric spans joined by a dash (attached or spaced) or by a joiner 
 * scopes a prefix currency symbol on the left end over the whole range (``$5-10``),
 * reads both ends of a ``dddd-dddd`` pair as years when one of them is a year,
 * turns a bare number next to a date into the day of that date (``March 15-17``,
-  ``3.-5. Mai``) and lets the right end inherit the grammatical case of the left end.
+  ``3.-5. Mai``) and lets the right end inherit the grammatical case of the left end,
+* makes the right end of a dot-ordinal pair an ordinal too (``1.-3.``, ``1. und 2.``): the
+  dot after the right number joins the span and is restored by the consumed-dot rule. A
+  coordinating word from ``lexicon["coordinators"]`` joins only such pairs.
 
 A spaced hyphen inside an arithmetic row (``5 - 3 = 2``) was already turned into a minus
 ``Symbol`` by the scanner, so it never reaches this pass.
@@ -19,7 +22,9 @@ from dataclasses import replace
 
 from .classes import (
     CASE_NONE,
+    CASED_RECORDS,
     RANGE_DASHES,
+    SUFFIX_DECADE,
     Cardinal,
     Date,
     Decimal,
@@ -29,14 +34,15 @@ from .classes import (
     Ordinal,
     Percent,
     Range,
+    Suffixed,
     Time,
     Year,
 )
 from .lang.base import LanguageModule, SpanContext
 from .scanner import Span
-from .tokens import LETTER, PUNCT, Token
+from .tokens import DIGIT, LETTER, PUNCT, SPACE, Token, fold
 
-_RANGEABLE = (Cardinal, Year, Ordinal, Decimal, Percent, Money, Measure, Date, Time, Identifier)
+_RANGEABLE = (Cardinal, Year, Ordinal, Decimal, Percent, Money, Measure, Date, Time, Identifier, Suffixed)
 
 
 def _rangeable_left(rec: object) -> bool:
@@ -44,14 +50,16 @@ def _rangeable_left(rec: object) -> bool:
         return bool(rec.parts) and rec.parts[-1].kind == "digits"
     if isinstance(rec, Date):
         return rec.year is None
+    if isinstance(rec, Suffixed):
+        return rec.suffix.kind == SUFFIX_DECADE
     return isinstance(rec, _RANGEABLE)
 
 
 def _rangeable_right(rec: object) -> bool:
     if isinstance(rec, Identifier):
         return False
-    if isinstance(rec, Date):
-        return rec.year is None or True
+    if isinstance(rec, Suffixed):
+        return rec.suffix.kind == SUFFIX_DECADE
     return isinstance(rec, _RANGEABLE)
 
 
@@ -71,20 +79,43 @@ def _is_bare_four_digit(rec: object) -> bool:
 
 
 def _case_of(rec: object) -> str:
-    return getattr(rec, "case", CASE_NONE)
+    if isinstance(rec, CASED_RECORDS):
+        return rec.case
+    return CASE_NONE
 
 
 def _with_case(rec: object, case: str) -> object:
-    if hasattr(rec, "case") and getattr(rec, "case") == CASE_NONE and case != CASE_NONE:
-        return replace(rec, case=case)  # type: ignore[arg-type]
+    if isinstance(rec, CASED_RECORDS) and rec.case == CASE_NONE and case != CASE_NONE:
+        return replace(rec, case=case)
     return rec
 
 
+def _is_plain_cardinal(rec: object) -> bool:
+    return isinstance(rec, Cardinal) and rec.value.frac is None and not rec.value.sign
+
+
+def _dot_ordinal_pair(left: object, right: object, tokens: list[Token], b: Span) -> bool:
+    """``1.-3.`` / ``1. und 2.``: the left end is a dot ordinal, the right end a plain cardinal
+    directly followed by a dot that no digit continues."""
+    if not (isinstance(left, Ordinal) and left.suffix == "." and _is_plain_cardinal(right)):
+        return False
+    if b.end >= len(tokens) or tokens[b.end].kind != PUNCT or tokens[b.end].text != ".":
+        return False
+    return b.end + 1 >= len(tokens) or tokens[b.end + 1].kind != DIGIT
+
+
 def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule) -> list[Span]:
-    joiner_words = frozenset(w.casefold() for w in lang.patterns.get("range", {}).get("joiner_words", ()))
-    pair_words = [(a.casefold(), b.casefold()) for a, b in lang.patterns.get("range", {}).get("pair_words", ())]
+    """Merge adjacent spans joined by a dash or a joiner word into ``Range`` spans.
+
+    ``tokens`` are the tokens of the sanitized text, ``spans`` the scanner output in order.
+    Returns a new span list of the same kind in which every merged pair is one span whose
+    record is a :class:`Range` (ends already unified, see the module docstring)."""
+    range_cfg = lang.patterns.get("range", {})
+    joiner_words = frozenset(fold(w) for w in range_cfg.get("joiner_words", ()))
+    pair_words = [(fold(a), fold(b)) for a, b in range_cfg.get("pair_words", ())]
     openers = frozenset(a for a, _ in pair_words)
     closers = {b: a for a, b in pair_words}
+    coordinators = frozenset(fold(w) for w in lang.lexicon.get("coordinators", ()))
 
     out: list[Span] = []
     i = 0
@@ -92,17 +123,29 @@ def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule)
         a = spans[i]
         if i + 1 < len(spans):
             b = spans[i + 1]
-            joined = _joiner_between(tokens, a, b, joiner_words, closers)
+            joined = _joiner_between(tokens, a, b, joiner_words, closers, coordinators)
             if joined is not None and _rangeable_left(a.record) and _rangeable_right(b.record):
                 joiner, joiner_text = joined
                 opener = _opener_before(tokens, a, openers)
-                if joiner == "word" and joiner_text.casefold() in closers and closers[joiner_text.casefold()] != opener:
-                    joined = None
-                else:
+                dot_pair = _dot_ordinal_pair(a.record, b.record, tokens, b)
+                accept = True
+                if joiner == "coord":
+                    # a coordinating word joins dot-ordinal pairs only
+                    accept = dot_pair
+                    joiner = "word"
+                elif joiner == "word" and fold(joiner_text) in closers and closers[fold(joiner_text)] != opener:
+                    accept = fold(joiner_text) in coordinators and dot_pair
+                if accept:
                     left, right = _unify(a.record, b.record)
+                    end = b.end
+                    consumed_dot = b.consumed_dot
+                    if dot_pair:
+                        right = Ordinal(right.value, case=_case_of(left), suffix=".")  # type: ignore[attr-defined]
+                        end = b.end + 1
+                        consumed_dot = True
                     rec = Range(left, right, joiner, joiner_text, opener)
                     ctx = SpanContext(left=a.ctx.left, right=b.ctx.right, line_start=a.ctx.line_start, n_enum_lines=a.ctx.n_enum_lines)
-                    out.append(Span(a.start, b.end, rec, ctx, consumed_dot=b.consumed_dot))
+                    out.append(Span(a.start, end, rec, ctx, consumed_dot=consumed_dot))
                     i += 2
                     continue
         out.append(a)
@@ -110,24 +153,37 @@ def combine_ranges(tokens: list[Token], spans: list[Span], lang: LanguageModule)
     return out
 
 
-def _joiner_between(tokens: list[Token], a: Span, b: Span, joiner_words: frozenset[str], closers: dict[str, str]) -> tuple[str, str] | None:
+def _joiner_between(tokens: list[Token], a: Span, b: Span, joiner_words: frozenset[str], closers: dict[str, str],
+                    coordinators: frozenset[str]) -> tuple[str, str] | None:
+    """The joiner between two spans: ``("dash", text)``, ``("word", text)`` for a joiner or pair
+    word, ``("coord", text)`` for a coordinating word (``und``, ``bzw.``), else None."""
     between = tokens[a.end:b.start]
     if len(between) == 1 and between[0].kind == PUNCT and between[0].text in RANGE_DASHES:
         return "dash", between[0].text
-    if len(between) == 3 and between[0].kind == "space" and between[2].kind == "space":
-        mid = between[1]
-        if mid.kind == PUNCT and mid.text in RANGE_DASHES:
-            return "dash", mid.text
-        if mid.kind == LETTER and (mid.text.casefold() in joiner_words or mid.text.casefold() in closers):
-            return "word", mid.text
+    if len(between) >= 3 and between[0].kind == SPACE and between[-1].kind == SPACE:
+        inner = between[1:-1]
+        if len(inner) == 1:
+            mid = inner[0]
+            if mid.kind == PUNCT and mid.text in RANGE_DASHES:
+                return "dash", mid.text
+            if mid.kind == LETTER:
+                word = fold(mid.text)
+                if word in joiner_words or word in closers:
+                    return "word", mid.text
+                if word in coordinators:
+                    return "coord", mid.text
+        elif len(inner) == 2 and inner[0].kind == LETTER and inner[1].kind == PUNCT and inner[1].text == ".":
+            word = inner[0].text + "."
+            if fold(word) in coordinators:
+                return "coord", word
     return None
 
 
 def _opener_before(tokens: list[Token], a: Span, openers: frozenset[str]) -> str:
     k = a.start - 1
-    while k >= 0 and tokens[k].kind == "space":
+    while k >= 0 and tokens[k].kind == SPACE:
         k -= 1
-    if k >= 0 and tokens[k].kind == LETTER and tokens[k].text.casefold() in openers:
+    if k >= 0 and tokens[k].kind == LETTER and fold(tokens[k].text) in openers:
         return tokens[k].text
     return ""
 
@@ -152,16 +208,15 @@ def _unify(left: object, right: object) -> tuple[object, object]:
         if isinstance(right, Cardinal):
             right = Year(right.value)
     # a date on one side makes a bare number on the other side a day ordinal
-    if isinstance(left, Date) and isinstance(right, Cardinal) and right.value.frac is None and not right.value.sign:
-        right = Ordinal(right.value, case=left.case, date_day=True)
+    if isinstance(left, Date) and _is_plain_cardinal(right):
+        right = Ordinal(right.value, case=left.case, date_day=True)  # type: ignore[union-attr]
     elif isinstance(right, Date):
-        if isinstance(left, Cardinal) and left.value.frac is None and not left.value.sign:
-            left = Ordinal(left.value, case=right.case if _case_of(left) == CASE_NONE else _case_of(left), date_day=True)
+        if _is_plain_cardinal(left):
+            left = Ordinal(left.value, case=right.case if _case_of(left) == CASE_NONE else _case_of(left), date_day=True)  # type: ignore[union-attr]
         elif isinstance(left, Ordinal):
             left = replace(left, date_day=True)
     # the right end inherits the case of the left context
     right = _with_case(right, _case_of(left))
-    _ = Time
     return left, right
 
 

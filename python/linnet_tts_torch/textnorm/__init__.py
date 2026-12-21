@@ -12,6 +12,8 @@ Stdlib only; ``torch`` is never imported here.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .classes import (
     Cardinal,
     Date,
@@ -40,7 +42,7 @@ from .ranges import combine_ranges
 from .reassembly import assemble
 from .sanitizer import sanitize
 from .scanner import Span, SpanFinder
-from .tokens import is_ascii_digit, tokenize
+from .tokens import fold, is_ascii_digit, tokenize
 
 # Bump when the output of the normalizer changes for any golden vector.
 TEXTNORM_VERSION = "1"
@@ -79,7 +81,7 @@ class Normalizer:
         v = self.lang.verbalizer
         if isinstance(record, Range):
             left = self.render(record.left, ctx)
-            right = self.render(record.right, ctx)
+            right = self.render(record.right, replace(ctx, range_end=True))
             return v.range_join(left, right, record, ctx)
         if isinstance(record, Cardinal):
             return v.cardinal(record, ctx)
@@ -150,7 +152,7 @@ _CACHE: dict[str, Normalizer] = {}
 def normalize(text: str, lang: str, *, allow_digits_passthrough: bool = False) -> str:
     """Normalize ``text`` for language ``lang`` (``"en"``, ``"de"``; BCP-47 tags are reduced to
     their primary subtag). Raises ``ValueError`` for an unknown language."""
-    key = lang.lower()
+    key = fold(lang)
     norm = _CACHE.get(key)
     if norm is None:
         norm = Normalizer(key)

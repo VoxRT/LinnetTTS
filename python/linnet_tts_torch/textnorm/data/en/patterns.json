@@ -109,6 +109,9 @@
       "https://",
       "http://",
       "mailto:"
+    ],
+    "host_prefixes": [
+      "www"
     ]
   }
 }

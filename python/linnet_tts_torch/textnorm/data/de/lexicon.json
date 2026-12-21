@@ -524,6 +524,11 @@
     "²_after_letter": "Quadrat",
     "³_after_letter": "hoch drei"
   },
+  "fraction_glyph_with_whole": {
+    "½": "einhalb",
+    "¼": "ein Viertel",
+    "¾": "drei Viertel"
+  },
   "connectives": {
     "and": "und",
     "decimal": "Komma",
@@ -643,7 +648,14 @@
     "Mobil",
     "Notruf"
   ],
+  "telephone_country_code": "cardinal",
   "identifier_stoplist": [],
+  "coordinators": [
+    "und",
+    "oder",
+    "bzw.",
+    "sowie"
+  ],
   "abbrev_guard": [
     "Dr.",
     "Prof.",
@@ -1099,5 +1111,10 @@
     "Ö": "ö",
     "Ü": "ü",
     "ß": "eszett"
-  }
+  },
+  "percent_stem": "prozentig",
+  "decade_suffixes": [
+    "er",
+    "ern"
+  ]
 }

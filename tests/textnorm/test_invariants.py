@@ -5,9 +5,10 @@ input and on a small seeded fuzz set:
 2. non-empty output for an input that contains a letter or a digit;
 3. idempotence: ``N(N(x)) == N(x)``;
 4. sentence-final punctuation of the input is preserved;
-5. near-linear time: under 50 ms per kilobyte of input.
+5. near-linear time: under 50 ms per kilobyte of input, and a hard bound on inputs that used to
+   trigger quadratic paths.
 
-Skipped while a language module is not implemented.
+Plus the public API contract (version string, language list, unknown language).
 """
 
 from __future__ import annotations
@@ -17,11 +18,7 @@ import time
 
 import pytest
 
-try:
-    from linnet_tts_torch.textnorm import Normalizer, available_languages
-except ImportError as exc:  # pragma: no cover
-    pytest.skip(f"linnet_tts_torch not importable: {exc}", allow_module_level=True)
-
+from linnet_tts_torch.textnorm import TEXTNORM_VERSION, Normalizer, available_languages, normalize
 from test_goldens import load_vectors
 
 # Structured fuzz: plausible tokens joined by spaces (and sometimes glued), so that the
@@ -39,10 +36,25 @@ _FUZZ_TOKENS = [
     "a@b.com", "www.example.com", "https://example.com/x", "5-10", "10–20", "5 - 3 = 2", "2 + 2",
     "−5", "-3", "½", "2½", "m²", "x³", "§ 5", "#1", "&", "@", "...", "…", ":", ";", "(", ")", "\"",
     "apples", "Leute", "Hello", "Hallo", "world", "Welt", "ok", "Es", "The", "Die", "Äpfel", "café",
-    "\u00a0", "\n", "😀", "мир", "e\u0301",
+    " ", "\n", "😀", "мир", "é",
 ]
 _FUZZ_SEPARATORS = [" "] * 8 + ["", ", ", ". ", "\n"]
 _FUZZ_FINALS = ["", ".", "!", "?", "...", " "]
+
+# Inputs that used to take quadratic time (review round 1/2). Each must normalize in well under
+# the hard bound below on any current machine.
+PATHOLOGICAL_INPUTS = {
+    "space_row": "5 " * 5000,
+    "comma_row": "1," * 5000,
+    "ones_row": "1 " * 5000,
+    "hyphen_row": "1 - " * 2500 + "1",
+    "plus_row": "1 + " * 2500 + "1",
+    "dot_row": "5. " * 1700,
+    "enum_lines": "1. a\n" * 2000,
+    "letter_digit_lines": "x 5\n" * 3000,
+    "leading_space_row": " 5" * 5000,
+}
+HARD_BOUND_SECONDS = 0.100
 
 
 def _fuzz_inputs(seed: int = 1234, count: int = 120) -> list[str]:
@@ -59,13 +71,6 @@ def _fuzz_inputs(seed: int = 1234, count: int = 120) -> list[str]:
     return out
 
 
-def _normalizer(lang: str) -> Normalizer:
-    try:
-        return Normalizer(lang)
-    except NotImplementedError as exc:
-        pytest.skip(str(exc))
-
-
 def _inputs(lang: str) -> list[str]:
     return [r["input"] for r in load_vectors(lang)] + _fuzz_inputs()
 
@@ -78,9 +83,22 @@ def _has_letter_or_digit(text: str) -> bool:
     return any(ch.isalnum() for ch in text)
 
 
+def test_api_contract() -> None:
+    assert TEXTNORM_VERSION == "1"
+    assert available_languages() == ("de", "en")
+    assert Normalizer("en").version == TEXTNORM_VERSION
+    with pytest.raises(ValueError):
+        normalize("5", "xx")
+    with pytest.raises(ValueError):
+        Normalizer("tlh")
+    # BCP-47 tags are reduced to the primary subtag
+    assert Normalizer("en-US").code == "en"
+    assert Normalizer("de_AT").code == "de"
+
+
 @pytest.mark.parametrize("lang", available_languages())
 def test_no_digits_in_output(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     for text in _inputs(lang):
         out = norm.normalize(text)
         if _has_digit(out):
@@ -90,7 +108,7 @@ def test_no_digits_in_output(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", available_languages())
 def test_non_empty_output(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     for text in _inputs(lang):
         out = norm.normalize(text)
         if _has_letter_or_digit(text):
@@ -99,7 +117,7 @@ def test_non_empty_output(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", available_languages())
 def test_idempotence(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     for text in _inputs(lang):
         once = norm.normalize(text)
         twice = norm.normalize(once)
@@ -108,7 +126,7 @@ def test_idempotence(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", available_languages())
 def test_sentence_final_punctuation_preserved(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     for row in load_vectors(lang):
         text = row["input"].rstrip()
         if text and text[-1] in ".!?" and not text.endswith("..."):
@@ -118,7 +136,7 @@ def test_sentence_final_punctuation_preserved(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", available_languages())
 def test_passthrough_flag_keeps_output_speakable(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     for text in _inputs(lang)[:40]:
         out = norm.normalize(text, allow_digits_passthrough=True)
         assert isinstance(out, str)
@@ -126,7 +144,7 @@ def test_passthrough_flag_keeps_output_speakable(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", available_languages())
 def test_linear_time(lang: str) -> None:
-    norm = _normalizer(lang)
+    norm = Normalizer(lang)
     rows = load_vectors(lang)
     chunk = " ".join(r["input"].replace("\n", " ") for r in rows)
     text = chunk
@@ -140,3 +158,18 @@ def test_linear_time(lang: str) -> None:
         norm.normalize(text)
         best = min(best, time.perf_counter() - t0)
     assert best / size_kb < 0.050, f"{best / size_kb * 1000:.1f} ms per kB"
+
+
+@pytest.mark.parametrize("name", sorted(PATHOLOGICAL_INPUTS))
+@pytest.mark.parametrize("lang", available_languages())
+def test_pathological_inputs_stay_fast(lang: str, name: str) -> None:
+    norm = Normalizer(lang)
+    text = PATHOLOGICAL_INPUTS[name]
+    norm.normalize(text)  # warm-up
+    best = float("inf")
+    for _ in range(3):
+        t0 = time.perf_counter()
+        out = norm.normalize(text)
+        best = min(best, time.perf_counter() - t0)
+    assert not _has_digit(out), name
+    assert best < HARD_BOUND_SECONDS, f"{name}: {best * 1000:.0f} ms"

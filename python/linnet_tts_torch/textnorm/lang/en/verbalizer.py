@@ -30,11 +30,10 @@ from ...classes import (
     Percent,
     Range,
     Suffixed,
-    Telephone,
     Time,
-    Version,
     Year,
 )
+from ...tokens import fold
 from ..base import SpanContext, Verbalizer
 from .numbers import NumberWords
 
@@ -44,7 +43,8 @@ class EnglishVerbalizer(Verbalizer):
         super().__init__(patterns, lexicon)
         self.words = NumberWords(lexicon)
         self.months: list[str] = list(lexicon["months"])
-        self.ampm: dict[str, str] = dict(lexicon.get("ampm", {}))
+        # "am"/"pm" -> spoken form (``A M`` / ``P M``); the surfaces live in ``lexicon.ampm``
+        self.ampm_spoken: dict[str, str] = dict(lexicon.get("ampm_spoken", {}))
         self.units: dict[str, list[str]] = dict(lexicon.get("units", {}))
         self.currencies: dict[str, dict] = dict(lexicon.get("currencies", {}))
         self.symbols: dict[str, str] = dict(lexicon.get("symbols", {}))
@@ -55,19 +55,13 @@ class EnglishVerbalizer(Verbalizer):
         self.the: str = self._connective("the") or "the"
         self.of: str = self._connective("of") or "of"
         self.point: str = self._connective("point") or "point"
-        self.minus: str = self._connective("minus") or "minus"
-        self.plus: str = self._connective("plus") or "plus"
         self.hour_words = ("hour", "hours")
         self.minute_words = ("minute", "minutes")
         self.second_words = ("second", "seconds")
 
     # -- shared number rendering -------------------------------------------------------------
     def _sign(self, sign: str) -> str:
-        if sign == "-":
-            return self.minus + " "
-        if sign == "+":
-            return self.plus + " "
-        return ""
+        return self.sign_prefix(sign)
 
     def _unsigned(self, num: Num) -> str:
         """Integer part, optional ``point d d``, optional scale word; no sign."""
@@ -180,9 +174,13 @@ class EnglishVerbalizer(Verbalizer):
             text = f"{day} {self.of} {month}"
         else:  # day_month: "the <ordinal> of <Month>", the article only when not already there
             text = f"{day} {self.of} {month}"
-            if ctx.left_word(0).casefold() != self.the:
+            if self._wants_article(rec, ctx) and not ctx.range_end:
                 text = f"{self.the} {text}"
         return f"{text} {year}" if year else text
+
+    def _wants_article(self, rec: Date, ctx: SpanContext) -> bool:
+        """``5 May`` reads ``the fifth of May`` unless ``the`` already stands before it."""
+        return rec.form == "day_month" and fold(ctx.left_word(0)) != self.the
 
     def _minutes(self, minute: str) -> str:
         """``05`` -> ``oh five``, ``30`` -> ``thirty``, ``00`` -> ``""``."""
@@ -199,7 +197,7 @@ class EnglishVerbalizer(Verbalizer):
         hour_value = int(rec.hour)
         hour = self.words.cardinal(str(hour_value))
         if rec.ampm:
-            marker = self.ampm.get(rec.suffix_text) or ("P M" if rec.ampm == "pm" else "A M")
+            marker = self.ampm_spoken.get(rec.ampm, "")
             minutes = self._minutes(rec.minute) if rec.minute is not None else ""
             return " ".join(p for p in (hour, minutes, marker) if p)
         if rec.minute is None:
@@ -225,23 +223,7 @@ class EnglishVerbalizer(Verbalizer):
             return f"{self.words.zero} {self.second_words[1]}"
         return " ".join(parts)
 
-    # -- codes -------------------------------------------------------------------------------
-    def telephone(self, rec: Telephone, ctx: SpanContext) -> str:
-        groups = [self.words.digit_by_digit(g) for g in rec.groups]
-        if rec.country_code:
-            groups.insert(0, f"{self.plus} {self.words.digit_by_digit(rec.country_code)}")
-        return ", ".join(groups)
-
-    def version(self, rec: Version, ctx: SpanContext) -> str:
-        comps = []
-        for comp in rec.components:
-            if len(comp) > 1 and comp[0] == "0":
-                comps.append(self.words.digit_by_digit(comp))
-            else:
-                comps.append(self.words.cardinal(comp))
-        body = f" {self.point} ".join(comps)
-        return f"{rec.prefix} {body}" if rec.prefix else body
-
+    # -- codes (telephone and version use the ``Verbalizer`` defaults) ------------------------
     def identifier(self, rec: Identifier, ctx: SpanContext) -> str:
         out = ""
         for part in rec.parts:
@@ -289,7 +271,11 @@ class EnglishVerbalizer(Verbalizer):
             joiner = self._connective("range_between") or "and"
         else:
             joiner = self._connective("range") or "to"
-        return f"{left} {joiner} {right}"
+        text = f"{left} {joiner} {right}"
+        # ``3rd-5th May``: the article of the date goes once, before the whole range
+        if isinstance(rec.right, Date) and self._wants_article(rec.right, ctx):
+            text = f"{self.the} {text}"
+        return text
 
 
 __all__ = ["EnglishVerbalizer"]

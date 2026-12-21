@@ -86,6 +86,13 @@ CASE_NOM = "nom"
 CASE_DAT = "dat"
 CASE_EIN = "ein"
 
+# Record classes a ``LangHooks.case_hint`` question is asked for (its ``cls`` argument).
+CLS_ORDINAL = "ordinal"
+CLS_DATE = "date"
+CLS_MEASURE = "measure"
+CLS_MONEY = "money"
+
+
 # Results of ``LangHooks.dot_after_number``.
 DOT_ORDINAL = "ordinal"
 DOT_SENTENCE_END = "sentence_end"
@@ -312,6 +319,9 @@ RANGE_DASHES = frozenset(("-", "–", "—"))
 # Operators that make a spaced hyphen an operator instead of a range joiner.
 ROW_OPERATORS = frozenset(("+", "-", "−", "=", "×", "/"))
 ROW_OPERATOR_TRIGGERS = frozenset(("=", "+"))
+
+# Record classes that carry a grammatical ``case`` field (see ``LangHooks.case_hint``).
+CASED_RECORDS = (Ordinal, Money, Measure, Date)
 
 RECORD_TYPES = (
     Cardinal, Ordinal, Decimal, FractionGlyph, Percent, Money, Measure, Date, Time, Score, Year,
