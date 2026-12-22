@@ -3,10 +3,20 @@
 Lightweight on-device text-to-speech with voice cloning, by VoxRT: the model speaks in any voice given to it as a short voice-prompt
 latent, streams audio from the first 80 ms step, and runs in real time on a single phone CPU core. Under the hood: an autoregressive
 flow LM (1 NFE per frame) over a 25 Hz continuous-latent neural codec with a Vocos-style decoder, ~41M parameters end to end
-(31.5M LM + 9.9M decoder), fp16 weights. The release ships two built-in voices; voice prompts for new voices (cloning from a
+(31.5M LM + 9.9M decoder), fp16 weights. One model per language, each with its own built-in voices; voice prompts for new voices (cloning from a
 recording) are produced by VoxRT's encoder, which is not published: order a voice of your own in
 [VoxRT Studio](https://app.voxrt.com/signup?product=linnet) ("Custom voices" below), or [talk to us](https://voxrt.com/try)
 about brand voices and other arrangements. Open source under Apache-2.0, weights included ("License" below).
+
+**Languages and voices**
+
+| language | model | weights | built-in voices |
+|---|---|---|---|
+| English | `linnet-en-35m` | [`weights-v2`](https://github.com/VoxRT/LinnetTTS/releases/tag/weights-v2) · [Hugging Face](https://huggingface.co/VoxRT/linnet-en-35m) | `linnet-en-f1` (female), `linnet-en-m1` (male) |
+| German | `linnet-de-35m` | [`weights-de-v1`](https://github.com/VoxRT/LinnetTTS/releases/tag/weights-de-v1) · [Hugging Face](https://huggingface.co/VoxRT/linnet-de-35m) | `linnet-de-f1`, `linnet-de-f2` (female), `linnet-de-m1`, `linnet-de-m2` (male) |
+
+Every voice file works with every model (an English voice speaks German with its own timbre); the runtime reads the language from the
+weight file and normalizes the text for it. Details in ["Weights"](#weights) and the model cards.
 
 **Try it:** [live demo that runs in your browser tab](https://voxrt.com/text-to-speech#live-demo) · [demo Space on Hugging Face](https://huggingface.co/spaces/VoxRT/linnet-tts) · [audio samples, and the same sentence from Piper, Kokoro and pocket-tts](https://huggingface.co/VoxRT/linnet-en-35m) · [make a voice of your own in VoxRT Studio](https://app.voxrt.com/signup?product=linnet)
 
