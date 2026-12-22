@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
-# Reject staged changes that carry tooling chatter or private paths.
-# The word list is assembled from split literals so that this file can
-# itself be committed: the hook greps every added line, including its own.
+# Reject staged changes that carry tooling chatter or build-machine paths.
+# Generic patterns live here; a maintainer may add private words, one per
+# line, to the untracked file build/git-hooks/forbidden-words.local
+# (plain extended regular expressions, matched case-insensitively).
+# The literals below are split so that this file passes its own check.
 words=(
   "cla""ude"
   "anthr""opic"
   "co-auth""ored"
   "sub""agent"
   "\\bll""m\\b"
-  "/home/ma""rat"
-  "ai_""sdk"
-  "voxrt""-sdk"
+  "/home/[a-z0-9_-]+/"
+  "/Users/[a-z0-9_-]+/"
+  "/mnt/[a-z]/"
+  "[A-Z]:\\\\"
 )
+local_list="$(dirname "$0")/forbidden-words.local"
+if [ -f "$local_list" ]; then
+  while IFS= read -r w; do
+    [ -n "$w" ] && words+=("$w")
+  done < "$local_list"
+fi
 pattern=$(IFS='|'; echo "${words[*]}")
 bad=$(git diff --cached -U0 | grep -E '^\+' | grep -v -E '^\+\+\+' | grep -i -E "$pattern")
 if [ -n "$bad" ]; then

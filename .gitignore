@@ -29,3 +29,6 @@ bindings/ios/Sample/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 bindings/ios/local.xcconfig
 bindings/ios/LinnetTTS/Tests/LinnetTTSTests/Assets/*
 !bindings/ios/LinnetTTS/Tests/LinnetTTSTests/Assets/.gitkeep
+
+# maintainer-private word list for the pre-commit hook
+build/git-hooks/forbidden-words.local

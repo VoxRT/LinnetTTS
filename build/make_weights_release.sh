@@ -230,12 +230,23 @@ for fn in sorted(os.listdir(os.path.join(dest, "voices"))):
     voices.append({"file": rel, "frames": shape[0], "dim": shape[1]})
     print(f"{rel}: float32 [{shape[0]}, {shape[1]}]")
 
-# Binary files must not carry build-machine paths (SentencePiece stores the trainer's input and
-# model_prefix paths in trainer_spec; .npy and safetensors headers are free text).
+# Binary files must not carry build-machine paths. Only the free-text parts are scanned: the whole
+# SentencePiece model (trainer_spec stores the trainer's input and model_prefix paths), the
+# safetensors header (exactly 8 + n bytes) and the .npy header; tensor data is random and would
+# match short needles by chance.
+def text_part(rel):
+    p = os.path.join(dest, rel)
+    with open(p, "rb") as f:
+        if rel == "tokenizer.model":
+            return f.read()
+        if rel.startswith("voices"):
+            return f.read(npy_header(p)[1])
+        n = struct.unpack("<Q", f.read(8))[0]
+        return f.read(n)
+
 for rel in ["tokenizer.model", fp16, fp32] + [v["file"] for v in voices]:
-    with open(os.path.join(dest, rel), "rb") as f:
-        blob = f.read() if rel == "tokenizer.model" or rel.startswith("voices") else f.read(8 + 8 * 1024 * 1024)
-    for needle in (b"/home/", b"/Users/", b"/mnt/", b"/tmp/", b"C:\\"):
+    blob = text_part(rel)
+    for needle in (b"/home/", b"/Users/", b"/mnt/", b"/tmp/", b":\\Users\\", b":\\home\\"):
         if needle in blob:
             fail(f"{rel}: contains a filesystem path ({needle.decode()}...); scrub it before release")
 

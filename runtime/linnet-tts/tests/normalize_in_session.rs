@@ -264,7 +264,8 @@ fn tokenizer_hash_is_checked_at_load() {
     let mut other = tok.clone();
     let pos = other.len() / 2;
     other[pos] ^= 0x01;
-    if let Err(e) = Linnet::from_bytes(with_metadata(&image, "tokenizer_sha256", &right), &other) {
-        assert!(matches!(e, linnet_tts::Error::Invalid(_) | linnet_tts::Error::Format(_)), "{e}");
-    }
+    let e = Linnet::from_bytes(with_metadata(&image, "tokenizer_sha256", &right), &other)
+        .err()
+        .expect("altered tokenizer refused");
+    assert!(matches!(e, linnet_tts::Error::Invalid(_) | linnet_tts::Error::Format(_)), "{e}");
 }

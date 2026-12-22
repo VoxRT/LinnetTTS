@@ -66,6 +66,13 @@ def test_tokenizer_hash_is_the_sha256_of_the_file(tmp_path: Path):
         release_metadata(1, 0, 1.0, -1.0, tokenizer=tmp_path / "missing.model")
 
 
+def test_tokenizer_that_is_not_a_sentencepiece_model_is_a_clean_error(tmp_path: Path):
+    bogus = tmp_path / "tokenizer.model"
+    bogus.write_text("not a model\n")
+    with pytest.raises(ValueError, match="not a SentencePiece model"):
+        release_metadata(1, 0, 1.0, -1.0, tokenizer=bogus, vocab_size=6000)
+
+
 def test_export_fp16_copies_metadata_and_applies_the_dtype_policy(tmp_path: Path):
     src, dst = tmp_path / "w.safetensors", tmp_path / "w.fp16.safetensors"
     meta = {"format": "linnet-tts/1", "lang": "de", "tokenizer_sha256": "0" * 64, "default_cfg": "1",
