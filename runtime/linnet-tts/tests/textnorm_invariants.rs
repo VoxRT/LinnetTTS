@@ -66,9 +66,11 @@ const PATHOLOGICAL_INPUTS: &[(&str, &str, &str)] = &[
     // one line of list markers: the marker pass must not rebuild the line per marker
     ("marker_row", "- ", ""),
 ];
-const PATHOLOGICAL_KB: (usize, usize) = (5, 10);
-const SCALING_RATIO_BOUND: f64 = 2.5;
-const TIMING_REPEATS: usize = 3;
+// A 4x larger input: linear passes take ~4x, a quadratic one ~16x. The bound sits between the two
+// with the same margin on both sides, so timing noise on a shared CI runner cannot tip it.
+const PATHOLOGICAL_KB: (usize, usize) = (4, 16);
+const SCALING_RATIO_BOUND: f64 = 8.0;
+const TIMING_REPEATS: usize = 5;
 
 /// Small deterministic PRNG (xorshift64*) so the fuzz set is the same on every run.
 struct Rng(u64);
