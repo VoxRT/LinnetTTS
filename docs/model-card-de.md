@@ -19,7 +19,7 @@ voices; the encoder that produces voice latents from recordings is not part of t
 | Context | voice prompt (the built-in voices: 5–6 s → 63–74 LM positions) + text tokens + the steps produced so far, capped by `max_frames` (default 300 steps = 24 s) |
 | Text frontend | SentencePiece unigram, 6000 pieces, trained on German text (a different model from the English tokenizer; the weights archive carries its own `tokenizer.model`, and the weight file records its hash as `tokenizer_sha256`), no phonemizer. The model itself has no text normalisation; runtime 0.4.0 or later reads `lang: de` from the weight file and spells out numbers, dates, times, currency, units and symbols as German words before tokenization (`docs/text-normalization.md`; off with `normalize` = false) |
 | Sampling | 1 flow step per frame; `temp` scales the Gaussian draw (default 0.3); classifier-free guidance is distilled into the model, so the file declares `default_cfg` 1.0 (one trunk pass per step) and `default_eos_threshold` -1.0; EOS head |
-| Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime (83 MB = 83 075 764 bytes), fp32 reference (166 MB = 165 722 996 bytes); metadata keys `default_cfg`, `default_eos_threshold`, `lang: de`, `tokenizer_sha256` = `6929fe8b0c5d17ac1dd457fd127c73d904e89d8ed84a570e7f6bb0812ef9f10e` (runtime 0.4.0 or later reads all four; 0.3.0 reads the first two and treats the text as English) |
+| Weights | safetensors `linnet-tts/1`; fp16 matrices for the runtime (83 MB = 83 075 764 bytes), fp32 reference (166 MB = 165 722 996 bytes); metadata keys `default_cfg`, `default_eos_threshold`, `lang: de`, `tokenizer_sha256` = `6929fe8b0c5d17ac1dd457fd127c73d904e89d8ed84a570e7f6bb0812ef9f10e` (runtime 0.4.0 or later reads all four; 0.3.0 reads the first two and tokenizes the text as written) |
 | Languages | German only |
 | License | Apache-2.0: weights, tokenizer and built-in voices, like the code |
 
@@ -50,7 +50,7 @@ on 5 612 hours in 8 languages, German among them. The corpus table and the notes
 |---|---|---|---|
 | Emilia-YODAS (de) | 3 580 | CC BY 4.0 (the base Emilia set, CC BY-NC 4.0, was not used) | [amphion/Emilia-Dataset](https://huggingface.co/datasets/amphion/Emilia-Dataset), YODAS part, derived from YODAS2 (YouTube, CC BY 3.0) |
 | CML-TTS (de) | 888 | CC BY 4.0 | [OpenSLR 146](https://www.openslr.org/146/), LibriVox recordings |
-| HUI-Audio-Corpus-German (clean) | 183 | CC0 (as stated by the authors, arXiv 2106.06309); LibriVox recordings | [opendata.iisys.de](https://opendata.iisys.de/dataset/hui-audio-corpus-german/) |
+| HUI-Audio-Corpus-German (clean) | 183 (LM-side selection; the codec used 248 h of the same corpus) | CC0 (as stated by the authors, arXiv 2106.06309); LibriVox recordings | [opendata.iisys.de](https://opendata.iisys.de/dataset/hui-audio-corpus-german/) |
 | Thorsten-Voice TV-2021.02-Neutral | 23 | CC0 1.0 | [thorsten-voice.de](https://www.thorsten-voice.de/) |
 
 Part of the utterances also carried a second, written form of the transcript (digits, dates, times, currency and similar formats as they
@@ -75,8 +75,8 @@ Please cite the Emilia papers (arXiv 2407.05361, 2501.15907) when citing the dat
 - End-to-end: the release checks run with the text normalizer on, as the runtime ships it: sentences with numbers, dates, times and
   currency are spelled out as German words before synthesis and the model stops at the end of the text.
 - We do not publish word error rates: they depend on the recogniser and the text normalisation more than on the model.
-- Numerical parity: with the fp32 weights the Rust runtime matches the PyTorch package as for `linnet-en-35m` (the two models share the
-  code paths and the decoder). The fp16 export is not held to those tolerances: it drifts further, and the two produce different but
+- Numerical parity: the Rust runtime and the PyTorch package share the code paths and the decoder with `linnet-en-35m`, where fp32 parity
+  is measured by the golden tests (`docs/model-card.md`, "Evaluation"); no separate golden vectors are recorded for this model. The fp16 export is not held to those tolerances: it drifts further, and the two produce different but
   equally valid samples because the one-step flow amplifies tiny numerical differences into a different trajectory.
 
 ## Performance (Rust runtime, fp16 weights)
@@ -84,8 +84,8 @@ Please cite the Emilia papers (arXiv 2407.05361, 2501.15907) when citing the dat
 The model has the same architecture, size and sampling defaults as `linnet-en-35m` `weights-v2`, so the step time and memory of that
 model apply (its model card, "Performance", and the repository README): one step produces 80 ms of audio, one trunk pass per step. The
 step time does not depend on the language, only the number of steps per sentence does. One check on this model: on a Core i9-13900K
-(AVX2) the `synth` example measures 5.3 ms per step on one thread (first audio 66 ms after the text) and about 2.0 ms per step on four
-threads; phone figures are in the `linnet-en-35m` model card.
+(AVX2) the `synth` example measures about 6.1 ms per step on one thread (first audio about 80 ms after the text) and about 2.0 ms per
+step on four threads, the same as `linnet-en-35m` v2 on the same machine and build; phone figures are in the `linnet-en-35m` model card.
 
 ## Built-in voices
 
@@ -139,5 +139,6 @@ to clone. Brand voices, other languages and wider licensing: [talk to us](https:
 same width trained on the same data; classifier-free guidance is folded into the model (`default_cfg` 1.0 and `default_eos_threshold`
 -1.0 in the metadata, LM step 200 000, EMA), so the runtime does one trunk pass per step. The codec decoder is the decoder of
 `linnet-en-35m`; the tokenizer is German and ships in the archive; the file declares `lang: de` and the tokenizer's `tokenizer_sha256`.
-Requires LinnetTTS 0.4.0 or later, which reads the `lang` and `tokenizer_sha256` keys and runs the German text normalizer (0.3.0 loads
+Requires LinnetTTS 0.4.0 or later, which reads the `lang` and `tokenizer_sha256` keys, refuses a tokenizer other than the one in the
+archive, and runs the German text normalizer (0.3.0 loads
 the file and applies the sampling defaults, but normalizes nothing and knows no language).

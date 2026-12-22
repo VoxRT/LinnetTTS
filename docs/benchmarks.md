@@ -32,7 +32,7 @@ speed, latency and footprint.
 
 Notes:
 
-- Languages: Linnet is English only. Kokoro-82M serves eight languages from the one model measured here;
+- Languages: Linnet ships one model per language (English `linnet-en-35m`, measured here, and German `linnet-de-35m`). Kokoro-82M serves eight languages from the one model measured here;
   pocket-tts 4.0.1 ships separate models for seven languages (the English one is measured); Piper has one model
   per voice in many languages. The table measures the cost of English synthesis only.
 - Kokoro returns the whole utterance from one call (`kokoro-onnx` `create_stream` also returned a single chunk here). A

@@ -49,6 +49,8 @@ int main(int argc, char **argv) {
   if (argc > 6) params.seed = strtoull(argv[6], NULL, 10);
   params.normalize = !raw;
 
+  printf("language: %s\n", linnet_model_language(model));
+
   /* What the model will say: the normalizer's output (the text itself with normalize = 0). */
   size_t spoken_len = 0;
   rc = linnet_normalize_text(model, argv[4], &params, NULL, 0, &spoken_len); /* size query */

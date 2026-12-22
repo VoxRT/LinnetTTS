@@ -283,7 +283,7 @@ about 160 MB on Linux. Details, the in-app numbers and the effect of playback pa
 
 Same machine (i9-13900K, one performance core per thread), each model through its published Python package, three English
 texts, median of three runs. RTF = generation time / audio duration, including text processing and the prime pass. Method,
-versions and the reproduction script: `docs/benchmarks.md`, `tools/bench_cpu_tts.py`. Speed only, on English text; quality is not measured here. Linnet is English only; Kokoro serves eight languages from the one model measured, pocket-tts and Piper ship one model per language (their English models are measured).
+versions and the reproduction script: `docs/benchmarks.md`, `tools/bench_cpu_tts.py`. Speed only, on English text; quality is not measured here. Linnet ships one model per language (English `linnet-en-35m`, measured here, and German `linnet-de-35m`); Kokoro serves eight languages from the one model measured, pocket-tts and Piper ship one model per language (their English models are measured).
 File sizes are decimal megabytes (10^6 bytes), as in the weights table below.
 
 | model | languages | params | weights | cloning | streaming | RTF, 1 thread | RTF, 4 threads | first audio (short / long text) | peak RSS |
@@ -325,7 +325,7 @@ has the same layout as the English one (`linnet-de-35m.fp16.safetensors`, `linne
 LinnetTTS 0.4.0 or later. The weight file's `lang` metadata picks the text normalizer, so the
 German model normalizes German without any setting. The tokenizer differs per language, which is why every weights archive carries
 its own `tokenizer.model`: load a model with the tokenizer from its own archive (the file records the tokenizer's hash, and the
-PyTorch package refuses a mismatch). Voice files work with both models.
+runtime and the PyTorch package refuse a mismatch). Voice files work with both models.
 
 **Runtime versions.** `weights-v2` needs LinnetTTS 0.3.0 or later: its weight file declares `default_cfg` 1.0 (guidance is
 distilled into the model, one trunk pass per step) and `default_eos_threshold` -1.0 (`docs/weights-format.md`), and older

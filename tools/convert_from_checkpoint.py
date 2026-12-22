@@ -194,7 +194,10 @@ def release_metadata(lm_step, n_ema: int, default_cfg: float, default_eos_thresh
         tokenizer = Path(tokenizer)
         if not tokenizer.is_file():
             raise ValueError(f"--tokenizer {tokenizer} is not a file")
-        Tokenizer(tokenizer, expected_vocab=vocab_size)  # ValueError on a vocabulary mismatch
+        try:
+            Tokenizer(tokenizer, expected_vocab=vocab_size)  # ValueError on a vocabulary mismatch
+        except (RuntimeError, OSError) as e:  # not a SentencePiece model, unreadable
+            raise ValueError(f"--tokenizer {tokenizer} is not a SentencePiece model: {e}") from e
         meta["tokenizer_sha256"] = sha256_file(tokenizer)
     return meta
 

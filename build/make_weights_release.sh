@@ -146,6 +146,8 @@ def safetensors_header(path):
         tag = str(meta["lang"]).strip()
         if not tag or any(c not in LANG_TAG_CHARS for c in tag):
             fail(f"{path}: __metadata__.lang {meta['lang']!r} is not a language tag")
+        if "tokenizer_sha256" not in meta:
+            fail(f"{path}: __metadata__.lang is set but tokenizer_sha256 is missing (a model that names its language must pin its tokenizer)")
     if "tokenizer_sha256" in meta:
         h = str(meta["tokenizer_sha256"]).strip().lower()
         if len(h) != 64 or any(c not in "0123456789abcdef" for c in h):
@@ -227,6 +229,15 @@ for fn in sorted(os.listdir(os.path.join(dest, "voices"))):
         fail(f"{rel}: file size does not match the header shape")
     voices.append({"file": rel, "frames": shape[0], "dim": shape[1]})
     print(f"{rel}: float32 [{shape[0]}, {shape[1]}]")
+
+# Binary files must not carry build-machine paths (SentencePiece stores the trainer's input and
+# model_prefix paths in trainer_spec; .npy and safetensors headers are free text).
+for rel in ["tokenizer.model", fp16, fp32] + [v["file"] for v in voices]:
+    with open(os.path.join(dest, rel), "rb") as f:
+        blob = f.read() if rel == "tokenizer.model" or rel.startswith("voices") else f.read(8 + 8 * 1024 * 1024)
+    for needle in (b"/home/", b"/Users/", b"/mnt/", b"/tmp/", b"C:\\"):
+        if needle in blob:
+            fail(f"{rel}: contains a filesystem path ({needle.decode()}...); scrub it before release")
 
 for rel in [fp16, fp32, "tokenizer.model"] + [v["file"] for v in voices] + ["LICENSE", "NOTICE", "model-card.md"]:
     record(rel)

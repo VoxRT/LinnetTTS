@@ -34,6 +34,7 @@ pub mod pool;
 pub mod rope;
 pub mod safetensors;
 pub mod session;
+pub mod sha256;
 pub mod textnorm;
 pub mod tokenizer;
 pub mod voice;

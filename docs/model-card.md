@@ -98,8 +98,9 @@ Please cite the Emilia papers (arXiv 2407.05361, 2501.15907) when citing the dat
 
 ## Performance (Rust runtime, fp16 weights)
 
-Measured with `weights-v1` (two trunk passes per step). `weights-v2` does one pass per step; on the desktop CPU below this changes the step
-time by less than 10 % (the step is bound by weight reads, not arithmetic), single-core phone numbers for v2 will be added when measured.
+Measured with `weights-v1` (two trunk passes per step). `weights-v2` does one pass per step; on the desktop CPU below this takes the
+one-thread step from about 7.4 ms to about 6.1 ms (the step is bound by weight reads more than by arithmetic, so halving the trunk passes
+does not halve the time); single-core phone numbers for v2 will be added when measured.
 
 One step produces 80 ms of audio (one LM step plus two decoder frames). Output is bit-identical for any thread count on a given
 platform; across CPU architectures and C libraries the samples differ below 2e-3 absolute (SNR above 60 dB). Real-time

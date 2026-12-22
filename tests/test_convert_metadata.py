@@ -48,7 +48,7 @@ def test_sampling_defaults_are_validated():
 
 
 def test_tokenizer_hash_is_the_sha256_of_the_file(tmp_path: Path):
-    spm = pytest.importorskip("sentencepiece")
+    import sentencepiece as spm  # already required by the converter import above
     # A tiny SentencePiece model trained on a few lines (the trainer picks the piece count the corpus
     # allows); the LM's vocabulary is checked against it.
     corpus = tmp_path / "corpus.txt"

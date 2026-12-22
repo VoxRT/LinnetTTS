@@ -16,7 +16,7 @@ in `__metadata__`, so a loader needs nothing but the file.
 | `default_cfg` | `2.0` | guidance weight the weights were made for; sessions created without an explicit `cfg` use it. Absent in the v1 release (readers fall back to `2.0`); `1.0` for a model with guidance baked in, which the runtime then runs with one trunk pass per step |
 | `default_eos_threshold` | `-1.0` | end-of-speech threshold used when none is given; absent in v1 (fallback `-1.0`) |
 | `lang` | `en` | language of the training text, a BCP-47 tag; its primary subtag picks the text normalizer the runtime applies before tokenizing (`en`, `de`). Absent in the v1 and v2 releases: readers fall back to `en`. A tag the runtime has no normalizer for loads as usual and the text is tokenized as given |
-| `tokenizer_sha256` | 64 hex digits | SHA-256 of the SentencePiece `.model` file the weights were trained with, for callers who want to check the pair (the PyTorch package compares it against the file it loads and refuses a mismatch; the Rust runtime stores it, `ModelConfig::tokenizer_sha256`). Optional |
+| `tokenizer_sha256` | 64 hex digits | SHA-256 of the SentencePiece `.model` file the weights were trained with, the loaders compare it against the tokenizer they are given and refuse a mismatch (Rust `Linnet::load` / `from_bytes` and so every binding, `Error::Invalid`; the PyTorch package, `ValueError`); the value is also kept as `ModelConfig::tokenizer_sha256`. Optional: without the key any tokenizer with the right piece count is accepted |
 | `lm_config` | JSON | `latent_dim 48, d_model 512, n_layers 6, n_heads 8, ff_mult 4, rope_max_period 1e4, vocab_size 6000, head_dim 512, head_depth 6, head_time_dim 256, head_time_max_period 1e4` (the token table has `vocab_size + 1` rows: the last one is the padding id) |
 | `decoder_config` | JSON | `latent_dim 24, fps_x2 50, d_low 384, n_low 2, d_high 384, n_high 8, expand 3, kernel 7, hop 240, win 960, n_fft 1024, layer_scale_init 1e-6, mag_bias_init -4.0, logmag_min -12.0, logmag_max ln(100)` |
 
@@ -93,4 +93,5 @@ vocabulary is checked against the LM). The last two are optional and absent when
 `weights-v1` and `weights-v2` files of `linnet-en-35m` were produced; the German model is converted with
 `--lang de --tokenizer <its tokenizer.model>`. `tools/export_fp16.py` derives the runtime file from the reference file and copies the metadata unchanged;
 `build/make_weights_release.sh` checks that both files carry identical metadata, that `lang` is a language tag and that
-`tokenizer_sha256` matches the packed `tokenizer.model`.
+`tokenizer_sha256` matches the packed `tokenizer.model`, and that a file which sets `lang` also carries `tokenizer_sha256` (a model that names
+its language pins its tokenizer; the English files carry neither key).

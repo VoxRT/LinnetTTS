@@ -228,3 +228,43 @@ fn normalizer_overhead() {
     );
     assert!(max < 1000.0, "normalizer took {max:.0} us on one GATE sentence");
 }
+
+/// Rewrite the `__metadata__` of a safetensors image in memory: `set`
+/// replaces or adds one key.
+fn with_metadata(image: &[u8], key: &str, value: &str) -> Vec<u8> {
+    let n = u64::from_le_bytes(image[..8].try_into().unwrap()) as usize;
+    let mut header: serde_json::Value = serde_json::from_slice(&image[8..8 + n]).unwrap();
+    header["__metadata__"][key] = serde_json::Value::String(value.to_string());
+    let text = serde_json::to_vec(&header).unwrap();
+    let mut out = Vec::with_capacity(image.len() + 128);
+    out.extend_from_slice(&(text.len() as u64).to_le_bytes());
+    out.extend_from_slice(&text);
+    out.extend_from_slice(&image[8 + n..]);
+    out
+}
+
+/// Weights that name their tokenizer (`tokenizer_sha256`) load with that
+/// file and refuse any other; weights without the key accept it.
+#[test]
+fn tokenizer_hash_is_checked_at_load() {
+    let Some((w, t, _)) = assets() else { return };
+    let image = std::fs::read(&w).unwrap();
+    let tok = std::fs::read(&t).unwrap();
+    let right = linnet_tts::sha256::hex(&linnet_tts::sha256::sha256(&tok));
+
+    Linnet::from_bytes(with_metadata(&image, "tokenizer_sha256", &right), &tok).expect("matching hash loads");
+
+    let wrong = format!("{}{}", &right[1..], &right[..1]);
+    let err = Linnet::from_bytes(with_metadata(&image, "tokenizer_sha256", &wrong), &tok).err().expect("mismatch refused");
+    let msg = err.to_string();
+    assert!(msg.contains("tokenizer_sha256") && msg.contains(&wrong), "{msg}");
+    assert!(matches!(err, linnet_tts::Error::Invalid(_)), "{msg}");
+
+    // A tokenizer image that differs by one byte in a piece string: same piece count, different hash.
+    let mut other = tok.clone();
+    let pos = other.len() / 2;
+    other[pos] ^= 0x01;
+    if let Err(e) = Linnet::from_bytes(with_metadata(&image, "tokenizer_sha256", &right), &other) {
+        assert!(matches!(e, linnet_tts::Error::Invalid(_) | linnet_tts::Error::Format(_)), "{e}");
+    }
+}

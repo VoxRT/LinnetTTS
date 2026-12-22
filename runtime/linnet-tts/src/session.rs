@@ -199,21 +199,36 @@ pub struct Linnet {
 
 impl Linnet {
     /// Load the safetensors weights and the SentencePiece model.
+    ///
+    /// When the weights name the tokenizer they were trained with
+    /// (`tokenizer_sha256` in the metadata), the file's hash must match;
+    /// a different tokenizer is refused with [`Error::Invalid`]. Weights
+    /// without the key accept any tokenizer with the right piece count.
     pub fn load(weights: impl AsRef<std::path::Path>, tokenizer: impl AsRef<std::path::Path>) -> Result<Self> {
         let st = SafeTensors::open(weights)?;
-        let tok = Tokenizer::load(tokenizer)?;
-        Self::from_parts(st, tok)
+        let tok_bytes = std::fs::read(tokenizer)?;
+        let tok = Tokenizer::from_model_bytes(&tok_bytes)?;
+        Self::from_parts(st, tok, &tok_bytes)
     }
 
     /// Same as [`Linnet::load`] from in-memory images.
     pub fn from_bytes(weights: Vec<u8>, tokenizer: &[u8]) -> Result<Self> {
         let st = SafeTensors::from_bytes(weights)?;
         let tok = Tokenizer::from_model_bytes(tokenizer)?;
-        Self::from_parts(st, tok)
+        Self::from_parts(st, tok, tokenizer)
     }
 
-    fn from_parts(st: SafeTensors, tokenizer: Tokenizer) -> Result<Self> {
+    fn from_parts(st: SafeTensors, tokenizer: Tokenizer, tokenizer_bytes: &[u8]) -> Result<Self> {
         let cfg = ModelConfig::from_safetensors(&st)?;
+        if let Some(expected) = cfg.tokenizer_sha256.as_deref() {
+            let actual = crate::sha256::hex(&crate::sha256::sha256(tokenizer_bytes));
+            if actual != expected {
+                return Err(Error::Invalid(format!(
+                    "tokenizer is not the one the weights were trained with (tokenizer_sha256 {expected}, file {actual}); \
+                     use the tokenizer.model from the same weights archive"
+                )));
+            }
+        }
         if tokenizer.vocab_size() != cfg.lm.vocab_size {
             return Err(Error::Shape(format!(
                 "tokenizer has {} pieces, the model expects {}",

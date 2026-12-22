@@ -4,12 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (English) and `weights-de-vN` (German) (see `README.md`, "Weights").
 
-## [Unreleased]
-
 ## [0.4.0] - 2026-12-21
 
 ### Added
 
+- Weights tooling for a second language: `tools/convert_from_checkpoint.py` gains `--lang` and `--tokenizer` (writes `lang` and
+  `tokenizer_sha256` to the metadata), `build/make_weights_release.sh` gains `--model-name` and `--model-card`, so that one script packs
+  either model (`docs/weights-format.md`, "Producing a weight file"; `build/README.md`). The `synth` examples print the language and the
+  spoken form of the text.
 - Text normalization in the synthesis path. Every text entry point (`Session::prime` and the `synthesize*` calls, and so
   every binding) runs the text through a rule-based normalizer for the model's language before tokenizing it: cardinals,
   ordinals, decimals, percentages, money, measures, dates, times, years, telephone numbers, digit strings, version
@@ -35,8 +37,8 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
   `stream`, `linnet_tts_torch.textnorm`. The runtime's `textnorm` example is a line filter over the normalizer; the C
   `synth.c` example prints the spoken form and takes `--raw`. User guide: `docs/text-normalization.md`.
 - Weights metadata keys `lang` (BCP-47 tag of the training text; picks the normalizer) and `tokenizer_sha256` (hash of
-  the SentencePiece model the weights were trained with; the PyTorch package refuses a mismatching tokenizer, the
-  runtime stores it as `ModelConfig::tokenizer_sha256`). Both optional; `docs/weights-format.md`.
+  the SentencePiece model the weights were trained with; the runtime and the PyTorch package refuse a mismatching
+  tokenizer at load, the value is kept as `ModelConfig::tokenizer_sha256`). Both optional; `docs/weights-format.md`.
 
 ### Changed
 
@@ -67,9 +69,7 @@ Code releases are tagged `vX.Y.Z`; model weights are released separately as `wei
   `default_cfg` 1.0 and `default_eos_threshold` -1.0, so the runtime does one trunk pass per step by default. The archive carries its
   own German `tokenizer.model`; the weight file declares `lang: de`, which selects the German text normalizer, and `tokenizer_sha256`,
   the hash of that tokenizer. Four built-in voices: `linnet-de-f1`, `linnet-de-f2`, `linnet-de-m1`, `linnet-de-m2`. Requires runtime
-  0.4.0 or later. Model card: `docs/model-card-de.md`. `tools/convert_from_checkpoint.py` gains `--lang` and `--tokenizer`, and
-  `build/make_weights_release.sh` gains `--model-name` and `--model-card`, so that one script packs either model
-  (`docs/weights-format.md`, "Producing a weight file"; `build/README.md`).
+  0.4.0 or later. Model card: `docs/model-card-de.md`.
 - `linnet-en-35m` v2 is published as the GitHub release `weights-v2` (Hugging Face mirror updated in place; the v1 files stay at
   the `weights-v1` revision). The flow LM is distilled from a larger teacher trained on the same data, with classifier-free guidance folded
   into the model: the file declares `default_cfg` 1.0 and `default_eos_threshold` -1.0, so runtime 0.3.0 does one trunk pass per step
