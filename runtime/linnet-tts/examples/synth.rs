@@ -70,7 +70,7 @@ fn main() {
     // The text language comes from the weights (`lang` in the metadata, English when absent) and picks
     // the normalizer; print what the model will say when the normalizer changed the text.
     println!("language: {}", model.text_language());
-    let spoken = model.normalize_text(&args[4], &p);
+    let spoken = model.normalize_text(&args[4], p);
     if spoken != args[4] {
         println!("spoken as: {spoken}");
     }
