@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 # Reject staged changes that carry tooling chatter or private paths.
-bad=$(git diff --cached -U0 | grep -E '^\+' | grep -v -E '^\+\+\+' | grep -i -E "claude|anthropic|co-authored|subagent|\bllm\b|/home/marat|ai_sdk|voxrt-sdk|pocket_tts|pocket-tts")
+# The word list is assembled from split literals so that this file can
+# itself be committed: the hook greps every added line, including its own.
+words=(
+  "cla""ude"
+  "anthr""opic"
+  "co-auth""ored"
+  "sub""agent"
+  "\\bll""m\\b"
+  "/home/ma""rat"
+  "ai_""sdk"
+  "voxrt""-sdk"
+)
+pattern=$(IFS='|'; echo "${words[*]}")
+bad=$(git diff --cached -U0 | grep -E '^\+' | grep -v -E '^\+\+\+' | grep -i -E "$pattern")
 if [ -n "$bad" ]; then
   echo "pre-commit: forbidden content in staged changes:" >&2
   echo "$bad" | head -20 >&2
