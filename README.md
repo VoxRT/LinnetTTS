@@ -184,8 +184,7 @@ More: [voxrt.com/text-to-speech](https://voxrt.com/text-to-speech) and the [Stud
 
 ## Text normalization
 
-The model was trained mostly on written-form text and reads words reliably, digits only sometimes, so since 0.4.0 every
-text entry point (Rust `Session::prime` / `synthesize`, C `linnet_session_prime` / `linnet_synthesize`, and the Python,
+Since 0.4.0 every text entry point (Rust `Session::prime` / `synthesize`, C `linnet_session_prime` / `linnet_synthesize`, and the Python,
 Kotlin and Swift wrappers) runs the text through a rule-based normalizer before tokenizing it: cardinals, ordinals,
 decimals, percentages, money, measures, dates, times, years, telephone numbers, digit strings, version numbers,
 identifiers, ranges, symbols and addresses become words; markup, emoji and text in other scripts are removed; a text
