@@ -30,7 +30,7 @@ model owns one persistent worker pool; the parameter of a session (`SynthParams.
 with every reduction kept on one thread, so **the audio is bit-identical for every thread count**; only the
 speed changes (see `docs/streaming-contract.md`).
 
-**Prepared voices.** The voice part of the prefix (`[bos_voice | voice]`, 77 positions for the built-in voices) does not
+**Prepared voices.** The voice part of the prefix (`[bos_voice | voice]`, 77 positions for the English built-in voices, 64–75 for the German ones) does not
 depend on the text, so its trunk state is computed once per voice and model and reused: `loadVoice` / `load_voice` /
 `voiceFromNpy` prepare the voice they return (Rust `Linnet::voice_state`, C `linnet_voice_prepare`, Python
 `Model.prepare_voice`, Kotlin `LinnetModel.prepare`, Swift `LinnetModel.prepare(voice:)` for voices built from latents or

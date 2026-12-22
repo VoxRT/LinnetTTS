@@ -33,8 +33,9 @@ about brand voices and other arrangements. Open source under Apache-2.0, weights
 
 ## License
 
-LinnetTTS is open source under the Apache License 2.0 (`LICENSE`): the code, and the weights, tokenizer and two built-in
-voices of the `linnet-en-35m` releases (`weights-v1`, `weights-v2`). You may use, modify, fine-tune, convert and redistribute them, in
+LinnetTTS is open source under the Apache License 2.0 (`LICENSE`): the code, and the weights, tokenizers and built-in
+voices of the `linnet-en-35m` releases (`weights-v1`, `weights-v2`; two voices) and of the `linnet-de-35m` release
+(`weights-de-v1`; four voices). You may use, modify, fine-tune, convert and redistribute them, in
 commercial and closed-source products included, with no license fees payable to VoxRT. When you redistribute them, Apache-2.0
 requires you to include the license, mark the files you changed, keep the copyright, patent, trademark and attribution
 notices, and pass on the attributions in `NOTICE` (Section 4 of the license; its text governs). No credit in your product's interface is required.
@@ -144,6 +145,49 @@ flow LM 31.5 M including the 3.1 M text table, decoder 9.9 M; 38.4 M outside the
    LINNET_TOKENIZER=local/tokenizer.model pytest tests/test_ref_goldens.py` checks the PyTorch package against
    `tests/goldens/ref` (recorded with the v1 LM; `tests/goldens/ref/README.md`); `python tools/make_goldens.py --weights local/linnet-en-35m.safetensors --tokenizer
    local/tokenizer.model --voice local/voices/linnet-en-f1.npy` regenerates `tests/goldens/{hello,meeting}`.
+
+**German model (`linnet-de-35m`).** The same steps with the archive of the `weights-de-v1` release (see "Weights" below),
+unpacked into `local-de/` so that the English and the German files sit side by side (`local-de/` is gitignored as well):
+
+```sh
+mkdir -p local-de && tar -xzf linnet-de-35m-weights-v1.tar.gz -C local-de --strip-components=1
+(cd local-de && sha256sum -c SHA256SUMS)
+```
+
+```
+local-de/linnet-de-35m.fp16.safetensors    runtime weights (what the Rust runtime and the bindings load)
+local-de/linnet-de-35m.safetensors         fp32 reference weights (PyTorch package)
+local-de/tokenizer.model                   German SentencePiece model (not interchangeable with the English one)
+local-de/voices/linnet-de-f1.npy           built-in voices ([T, 48] float32 .npy); linnet-de-f2.npy, linnet-de-m1.npy, linnet-de-m2.npy as well
+```
+
+The weight file declares `lang: de`, so the runtime (0.4.0 or later) normalizes German text without any setting; the same
+calls as above, with the German files and a German sentence:
+
+```sh
+cd runtime
+cargo run --release --example synth -- ../local-de/linnet-de-35m.fp16.safetensors ../local-de/tokenizer.model \
+    ../local-de/voices/linnet-de-f1.npy "Guten Tag, hier spricht Linnet." hallo.wav
+```
+
+```python
+import linnet_tts, soundfile as sf
+
+model = linnet_tts.Model("local-de/linnet-de-35m.fp16.safetensors", "local-de/tokenizer.model")
+voice = model.load_voice("local-de/voices/linnet-de-f1.npy")
+audio = model.synthesize("Guten Tag, hier spricht Linnet.", voice, temp=0.3, seed=0)   # np.float32 @ 24 kHz; cfg and the EOS threshold come from the weights
+sf.write("hallo.wav", audio, model.sample_rate)
+```
+
+```python
+import soundfile as sf
+from linnet_tts_torch import Linnet
+
+lin = Linnet.from_files("local-de/linnet-de-35m.safetensors", "local-de/tokenizer.model")
+voice = Linnet.load_voice("local-de/voices/linnet-de-f1.npy")
+wav = lin.synthesize("Guten Tag, hier spricht Linnet.", voice, temp=0.3)        # torch.float32 [n] @ 24 kHz; cfg from the weights
+sf.write("hallo.wav", wav.numpy(), lin.sample_rate)
+```
 
 ## Examples
 
@@ -273,9 +317,12 @@ downloading. The weights are licensed under Apache-2.0, like the code ("License"
 The weight container is documented in `docs/weights-format.md`.
 
 **Languages.** One model per language, all on the same runtime and in the same container. English: `linnet-en-35m`, release
-`weights-v2` (the table above). German: `linnet-de-35m`, release `weights-de-v1` (first release, in preparation; model card
-`docs/model-card-de.md`), with the same codec decoder and the same file layout (`linnet-de-35m.fp16.safetensors`,
-`linnet-de-35m.safetensors`, `tokenizer.model`, `voices/`). The weight file's `lang` metadata picks the text normalizer, so a
+`weights-v2` (the table above). German: `linnet-de-35m`, release `weights-de-v1` of the same repository (mirror:
+https://huggingface.co/VoxRT/linnet-de-35m; model card `docs/model-card-de.md`): the archive `linnet-de-35m-weights-v1.tar.gz`
+has the same layout as the English one (`linnet-de-35m.fp16.safetensors`, `linnet-de-35m.safetensors`, its own `tokenizer.model`,
+`voices/` with the four built-in voices `linnet-de-f1`, `linnet-de-f2`, `linnet-de-m1`, `linnet-de-m2`, `SHA256SUMS`, `MANIFEST.json`,
+`LICENSE`, `NOTICE`, `model-card.md`) and the same codec decoder; unpack it into `local-de/` as shown in "Quick start". It needs
+LinnetTTS 0.4.0 or later. The weight file's `lang` metadata picks the text normalizer, so the
 German model normalizes German without any setting. The tokenizer differs per language, which is why every weights archive carries
 its own `tokenizer.model`: load a model with the tokenizer from its own archive (the file records the tokenizer's hash, and the
 PyTorch package refuses a mismatch). Voice files work with both models.
@@ -288,4 +335,4 @@ defaults and works with every runtime version, 0.3.0 included (the runtime falls
 ## Versioning
 
 Code releases are tagged `vX.Y.Z` (one version for the crates, the wheel, the AAR and the Swift package; see
-`CHANGELOG.md`); weights releases are tagged `weights-vN`; the weights container format is `linnet-tts/1`.
+`CHANGELOG.md`); weights releases are tagged `weights-vN` (English) and `weights-de-vN` (German); the weights container format is `linnet-tts/1`.
