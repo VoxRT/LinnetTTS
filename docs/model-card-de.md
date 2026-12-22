@@ -89,8 +89,8 @@ step on four threads, the same as `linnet-en-35m` v2 on the same machine and bui
 
 ## Built-in voices
 
-The four built-in voices were made from public-domain LibriVox audiobook recordings included in HUI-Audio-Corpus-German (CC0), one
-reader per voice. A 5–6 s utterance of each reader was resampled to 24 kHz, leading silence trimmed, peak-normalised to −3 dBFS and
+The four built-in voices were made from public-domain LibriVox audiobook recordings (CC0), one reader per voice. A 5–6 s utterance
+of each reader was resampled to 24 kHz, leading silence trimmed, peak-normalised to −3 dBFS and
 encoded into the voice latent that ships here; no denoising was applied.
 
 | voice | file | description |
