@@ -7,20 +7,26 @@
   matching `Cargo.lock` entries. The Linux tarball name, the C API (`linnet_version`),
   the Python module, the Kotlin and the Swift wrappers all read the `linnet-tts` crate version, so this is the only
   place to change. Prints each file it changed and checks that the lock files still match.
-- `make_weights_release.sh` — assembles a weights release directory `linnet-en-35m-weights-v<N>/` from the fp32 and
-  fp16 safetensors files, the tokenizer and a directory of voice `.npy` files, adds `LICENSE`, `NOTICE` and the
-  model card, validates the safetensors headers (container format `linnet-tts/1`, dtype policy, identical tensor
-  sets and metadata) and the voices (float32 `[T, 48]`), and writes `SHA256SUMS` and `MANIFEST.json`. With
-  `--verify-runtime` it also builds the `synth` example and records the MD5 of a fixed utterance (text, seed, temp,
-  cfg, threads, voice, runtime version) in the manifest for device smoke tests. Python 3 standard library only.
+- `make_weights_release.sh` — assembles a weights release directory `<model>-weights-v<N>/` (`--model-name`, default
+  `linnet-en-35m`) from the fp32 and fp16 safetensors files, the tokenizer and a directory of voice `.npy` files, adds
+  `LICENSE`, `NOTICE` and the model card (`--model-card`, default `docs/model-card.md`), validates the safetensors headers
+  (container format `linnet-tts/1`, dtype policy, identical tensor sets and metadata; `lang` must be a language tag and
+  `tokenizer_sha256` must match the packed tokenizer when present) and the voices (float32 `[T, 48]`), and writes
+  `SHA256SUMS` and `MANIFEST.json`. With `--verify-runtime` it also builds the `synth` example and records the MD5 of a fixed
+  utterance (text, seed, temp, cfg, threads, voice, runtime version) in the manifest for device smoke tests; `--text` sets
+  the utterance (the default is English; give a sentence in the model's language). Python 3 standard library only.
 
   ```sh
   build/make_weights_release.sh --fp32 linnet-en-35m.safetensors --fp16 linnet-en-35m.fp16.safetensors \
       --tokenizer tokenizer.model --voices voices/ --out /tmp/weights --version 1 --verify-runtime
+  build/make_weights_release.sh --model-name linnet-de-35m --model-card docs/model-card-de.md \
+      --fp32 linnet-de-35m.safetensors --fp16 linnet-de-35m.fp16.safetensors --tokenizer tokenizer.model \
+      --voices voices/ --out /tmp/weights --version 1 --verify-runtime --text "Guten Tag, hier spricht Linnet."
   ```
 
-  Pack the directory (`tar -czf linnet-en-35m-weights-v<N>.tar.gz linnet-en-35m-weights-v<N>/`) and attach the archive plus
-  the individual files as the assets of the GitHub release `weights-v<N>`; mirror the directory to Hugging Face.
+  Pack the directory (`tar -czf <model>-weights-v<N>.tar.gz <model>-weights-v<N>/`) and attach the archive plus the
+  individual files as the assets of the GitHub release (`weights-v<N>` for `linnet-en-35m`, `weights-de-v<N>` for
+  `linnet-de-35m`); mirror the directory to Hugging Face.
 
 ## Release checklist
 
@@ -38,8 +44,8 @@
    and push the tag. `release.yml` builds the wheels, the Linux tarballs and the AAR, verifies the checksum in
    `Package.swift` against the draft asset, publishes the wheels to PyPI (trusted publishing; **not reversible**: a version
    can never be re-uploaded), then attaches everything to the release and publishes it with the CHANGELOG section as notes.
-5. Weights release `weights-vN`: `make_weights_release.sh`, pack the archive, `gh release create weights-vN` with the archive
-   and the individual files, mirror to Hugging Face (see above).
+5. Weights release `weights-vN` (English) or `weights-de-vN` (German): `make_weights_release.sh` with the model's name and
+   model card, pack the archive, `gh release create` with the archive and the individual files, mirror to Hugging Face (see above).
 
 The xcframework is built once and never rebuilt by the tag workflow: SwiftPM consumers resolve the binary target by
 URL and checksum, and a rebuilt archive would not match.

@@ -21,11 +21,11 @@ def is_matrix_weight(name: str, t: torch.Tensor) -> bool:
     return t.ndim == 2 and name.endswith(".weight")
 
 
-def main() -> None:
+def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--dst", required=True)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     with safe_open(args.src, framework="pt", device="cpu") as f:
         meta = dict(f.metadata() or {})

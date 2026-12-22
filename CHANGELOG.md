@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Code releases are tagged `vX.Y.Z`; model weights are released separately as `weights-vN` (see `README.md`, "Weights").
 
+## [Unreleased]
+
+### Weights
+
+- `linnet-de-35m` v1, the first German model, is to be published as the GitHub release `weights-de-v1` (with a Hugging Face mirror);
+  draft, release date to follow. Same architecture, size and codec decoder as `linnet-en-35m` v2; the flow LM is distilled from a
+  larger teacher trained on German data, with classifier-free guidance folded into the model (`default_cfg` 1.0,
+  `default_eos_threshold` -1.0). The archive carries its own German `tokenizer.model`; the weight file declares `lang: de`, which
+  selects the German text normalizer, and `tokenizer_sha256`. Requires runtime 0.4.0 or later for the normalizer. Model card:
+  `docs/model-card-de.md`. `tools/convert_from_checkpoint.py` gains `--lang` and `--tokenizer`, and
+  `build/make_weights_release.sh` gains `--model-name` and `--model-card`, so that one script packs either model
+  (`docs/weights-format.md`, "Producing a weight file"; `build/README.md`).
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

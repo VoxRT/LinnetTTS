@@ -82,3 +82,15 @@ One LM step produces one 48-dim latent = two consecutive 24-dim codec frames (25
 The head output is turned into a complex spectrum `exp(logmag) · exp(i·phase)`, inverse-FFT'ed per column (n_fft 1024, Hann window
 960, hop 240) and overlap-added causally. The decoder is streamable frame by frame: each 25 Hz latent frame emits 960 samples, and the
 only state is the 720-sample (`win − hop`) overlap tail plus the per-block convolution histories.
+
+## Producing a weight file
+
+The maintainers' converter `tools/convert_from_checkpoint.py` turns an LM training checkpoint and a codec checkpoint into the fp32
+reference file, writing the metadata above: the configuration keys and `sample_rate` / `output_delay` always, `lm_step` and `lm_ema`
+from the checkpoint, `default_cfg` and `default_eos_threshold` from `--default-cfg` / `--default-eos-threshold` (defaults `2.0` /
+`-1.0`), `lang` from `--lang <tag>` and `tokenizer_sha256` from `--tokenizer <tokenizer.model>` (the hash of that file, written after its
+vocabulary is checked against the LM). The last two are optional and absent when the flags are not given, which is how the
+`weights-v1` and `weights-v2` files of `linnet-en-35m` were produced; the German model is converted with
+`--lang de --tokenizer <its tokenizer.model>`. `tools/export_fp16.py` derives the runtime file from the reference file and copies the metadata unchanged;
+`build/make_weights_release.sh` checks that both files carry identical metadata, that `lang` is a language tag and that
+`tokenizer_sha256` matches the packed `tokenizer.model`.

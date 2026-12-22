@@ -272,6 +272,14 @@ The runtime needs three files: the fp16 weights, `tokenizer.model` and one voice
 downloading. The weights are licensed under Apache-2.0, like the code ("License" above).
 The weight container is documented in `docs/weights-format.md`.
 
+**Languages.** One model per language, all on the same runtime and in the same container. English: `linnet-en-35m`, release
+`weights-v2` (the table above). German: `linnet-de-35m`, release `weights-de-v1` (first release, in preparation; model card
+`docs/model-card-de.md`), with the same codec decoder and the same file layout (`linnet-de-35m.fp16.safetensors`,
+`linnet-de-35m.safetensors`, `tokenizer.model`, `voices/`). The weight file's `lang` metadata picks the text normalizer, so a
+German model normalizes German without any setting. The tokenizer differs per language, which is why every weights archive carries
+its own `tokenizer.model`: load a model with the tokenizer from its own archive (the file records the tokenizer's hash, and the
+PyTorch package refuses a mismatch). Voice files work with both models.
+
 **Runtime versions.** `weights-v2` needs LinnetTTS 0.3.0 or later: its weight file declares `default_cfg` 1.0 (guidance is
 distilled into the model, one trunk pass per step) and `default_eos_threshold` -1.0 (`docs/weights-format.md`), and older
 runtimes do not read the keys and apply their constant `cfg` 2.0 on top of the distilled guidance. `weights-v1` carries no

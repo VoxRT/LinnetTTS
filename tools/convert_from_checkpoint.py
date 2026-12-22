@@ -3,7 +3,13 @@
 The checkpoints are not published; users download the released `.safetensors` files instead.
 
     python tools/convert_from_checkpoint.py --lm <lm_checkpoint.pt> --codec <codec_checkpoint.ckpt> \
-        --out local/linnet-en-35m.safetensors [--no-ema]
+        --out local/linnet-en-35m.safetensors [--no-ema] [--default-cfg X] [--default-eos-threshold X] \
+        [--lang <tag>] [--tokenizer <tokenizer.model>]
+
+`--lang` writes the `lang` metadata key (BCP-47 tag of the training text; the runtime picks its text
+normalizer from it) and `--tokenizer` writes `tokenizer_sha256`, the SHA-256 of the given SentencePiece
+model, after checking that its vocabulary matches the LM. Both are optional and absent from the metadata
+when not given, which is how the `weights-v1` and `weights-v2` files of `linnet-en-35m` were made.
 
 The LM checkpoint is a dict with "model" (state dict) and optionally "ema" (EMA shadow of every
 parameter); EMA weights are applied by default, as at sampling time. The codec checkpoint is a
@@ -14,7 +20,9 @@ Only the decoder tensors are taken from it.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
+import string
 import sys
 from pathlib import Path
 
@@ -23,6 +31,11 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 
 from linnet_tts_torch import DecoderConfig, FlowLM, Linnet, LMConfig, VocosDecoder  # noqa: E402
+from linnet_tts_torch.tokenizer import Tokenizer  # noqa: E402
+
+# Characters a `lang` tag may contain; the rule the loaders apply (`config::text_language` in the runtime,
+# `text_language_from_metadata` in the package), so a tag the converter accepts is one they accept.
+_LANG_TAG_CHARS = frozenset(string.ascii_letters + string.digits + "-_")
 
 # training-checkpoint key -> LinnetTTS key (top-level LM tensors)
 LM_TOP = {
@@ -144,6 +157,48 @@ def decoder_config_from_blob(blob: dict) -> DecoderConfig:
     return cfg
 
 
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def release_metadata(lm_step, n_ema: int, default_cfg: float, default_eos_threshold: float,
+                     lang: str | None = None, tokenizer: Path | None = None,
+                     vocab_size: int | None = None) -> dict[str, str]:
+    """The metadata keys the converter adds on top of what `Linnet.save_weights` writes itself.
+
+    `lang` is written as given (trimmed) after the loaders' check (non-blank; ASCII letters, digits,
+    `-`, `_`); `tokenizer` becomes `tokenizer_sha256` after the file is opened as a SentencePiece model
+    whose vocabulary has `vocab_size` pieces (when given). Neither key is written when its argument is
+    None, so files made without the flags are unchanged.
+    """
+    if not (math.isfinite(default_cfg) and default_cfg > 0):
+        raise ValueError("default_cfg must be finite and > 0")
+    if not math.isfinite(default_eos_threshold):
+        raise ValueError("default_eos_threshold must be finite")
+    meta = {
+        "lm_step": lm_step, "lm_ema": str(bool(n_ema)),
+        "default_cfg": f"{default_cfg:g}", "default_eos_threshold": f"{default_eos_threshold:g}",
+    }
+    if lang is not None:
+        tag = str(lang).strip()
+        if not tag:
+            raise ValueError("--lang is blank")
+        if any(c not in _LANG_TAG_CHARS for c in tag):
+            raise ValueError(f"--lang {lang!r} is not a language tag (ASCII letters, digits, '-' and '_')")
+        meta["lang"] = tag
+    if tokenizer is not None:
+        tokenizer = Path(tokenizer)
+        if not tokenizer.is_file():
+            raise ValueError(f"--tokenizer {tokenizer} is not a file")
+        Tokenizer(tokenizer, expected_vocab=vocab_size)  # ValueError on a vocabulary mismatch
+        meta["tokenizer_sha256"] = sha256_file(tokenizer)
+    return meta
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--lm", required=True, type=Path, help="LM training checkpoint (.pt)")
@@ -155,11 +210,19 @@ def main(argv=None):
                          "1.0 for a model with guidance baked in (one trunk pass per step)")
     ap.add_argument("--default-eos-threshold", type=float, default=-1.0,
                     help="end-of-speech threshold written to the metadata (`default_eos_threshold`)")
+    ap.add_argument("--lang", default=None,
+                    help="BCP-47 tag of the training text, written to the metadata (`lang`); the runtime picks its "
+                         "text normalizer from it. Absent when not given (readers then assume English)")
+    ap.add_argument("--tokenizer", type=Path, default=None,
+                    help="the SentencePiece model the LM was trained with; its SHA-256 is written to the metadata "
+                         "(`tokenizer_sha256`) after its vocabulary is checked against the LM. Absent when not given")
     a = ap.parse_args(argv)
-    if not (math.isfinite(a.default_cfg) and a.default_cfg > 0):
-        ap.error("--default-cfg must be finite and > 0")
-    if not math.isfinite(a.default_eos_threshold):
-        ap.error("--default-eos-threshold must be finite")
+    lm_cfg = LMConfig()
+    try:
+        extra_meta = release_metadata(None, 0, a.default_cfg, a.default_eos_threshold,
+                                      lang=a.lang, tokenizer=a.tokenizer, vocab_size=lm_cfg.vocab_size)
+    except ValueError as e:
+        ap.error(str(e))
 
     lm_payload = torch.load(a.lm, map_location="cpu", weights_only=False)
     codec_blob = torch.load(a.codec, map_location="cpu", weights_only=False)
@@ -167,19 +230,17 @@ def main(argv=None):
     lm_sd, n_ema = convert_lm(lm_payload, apply_ema=not a.no_ema)
     dec_sd = convert_decoder(codec_blob)
     dec_cfg = decoder_config_from_blob(codec_blob)
-    lm_cfg = LMConfig()
 
     lm, dec = Linnet.build_from_config(lm_cfg, dec_cfg)
     lm.load_state_dict(lm_sd, strict=True)
     dec.load_state_dict(dec_sd, strict=True)
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    Linnet.save_weights(a.out, lm, dec, extra_meta={
-        "lm_step": lm_payload.get("step", ""), "lm_ema": str(bool(n_ema)),
-        "default_cfg": f"{a.default_cfg:g}", "default_eos_threshold": f"{a.default_eos_threshold:g}",
-    })
+    extra_meta.update({"lm_step": lm_payload.get("step", ""), "lm_ema": str(bool(n_ema))})
+    Linnet.save_weights(a.out, lm, dec, extra_meta=extra_meta)
     print(f"LM params      {lm.n_params():>12,d}  (EMA tensors applied: {n_ema})")
     print(f"decoder params {dec.n_params():>12,d}")
+    print("metadata       " + " ".join(f"{k}={extra_meta[k]}" for k in sorted(extra_meta)))
     print(f"wrote {a.out} ({a.out.stat().st_size / 1e6:.1f} MB)")
 
 

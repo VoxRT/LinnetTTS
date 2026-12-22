@@ -67,6 +67,13 @@ fn main() {
     let mut session = Session::new(&model, &voice, params).expect("session");
     let p = session.params();
     println!("cfg {} ({} trunk stream{}), eos_threshold {} (defaults from the weights unless given)", p.cfg, if p.cfg == 1.0 { 1 } else { 2 }, if p.cfg == 1.0 { "" } else { "s" }, p.eos_threshold);
+    // The text language comes from the weights (`lang` in the metadata, English when absent) and picks
+    // the normalizer; print what the model will say when the normalizer changed the text.
+    println!("language: {}", model.text_language());
+    let spoken = model.normalize_text(&args[4], &p);
+    if spoken != args[4] {
+        println!("spoken as: {spoken}");
+    }
     let t1 = Instant::now();
     session.prime(&args[4]).expect("prime");
     let prime_ms = t1.elapsed().as_secs_f64() * 1e3;
